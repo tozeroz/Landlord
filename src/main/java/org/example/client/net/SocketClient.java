@@ -1,0 +1,37 @@
+package org.example.client.net;
+
+import java.net.Socket;
+import java.io.*;
+
+//负责连接服务器，发送消息
+public class SocketClient {
+    private static Socket socket;
+    private static BufferedReader in;
+    private static PrintWriter out;
+
+    public static void connect(String ip, int port) throws IOException {
+        socket = new Socket(ip, port);
+        in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream()));
+        System.out.println("Connected to " + ip + ":" + port);
+    }
+
+    public static BufferedReader getReader() {
+        return in;
+    }
+
+    public static void sendMessage(String message){
+        if(out != null){
+            out.println(message);
+        }
+    }
+
+    public static void close(){
+        try{
+            if(socket != null) socket.close();
+        }catch(IOException e){
+            e.printStackTrace();
+        }
+    }
+
+}
