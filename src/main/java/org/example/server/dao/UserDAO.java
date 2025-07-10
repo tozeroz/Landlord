@@ -1,0 +1,12 @@
+package org.example.server.dao;
+
+import org.example.server.model.User;
+
+public interface UserDAO {
+    boolean userIdExists(String userId);
+    boolean usernameExists(String username);
+    boolean insertUser(User user);
+    User getUserByUsername(String username);
+    User getUserById(String userId);
+    boolean updateOnlineStatus(String username, boolean online);
+}

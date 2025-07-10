@@ -1,0 +1,90 @@
+package org.example.server.net;
+
+import com.google.gson.Gson;
+import org.example.common.GameMessage;
+import org.example.common.KeyType;
+import org.example.common.MessageType;
+import org.example.server.controller.GameService;
+import org.example.server.model.PanelMessage;
+
+import java.io.*;
+import java.net.Socket;
+
+//处理客户端连接
+public class ClientHandler implements Runnable {
+    private final Socket socket;
+    private final GameService gameService = new GameService();
+    private final Gson gson = new Gson();
+
+    public ClientHandler(Socket socket) {
+        this.socket = socket;
+    }
+
+    @Override
+    public void run() {
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+             PrintWriter out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream()), true)) {
+
+            String line;
+            while ((line = in.readLine()) != null) {
+                System.out.println("进入了while循环" + line);
+                //获取请求
+                GameMessage request = GameMessage.fromJson(line);//反序列化成GameMessage
+
+                GameMessage response = handle(request);//处理核心
+
+                out.println(response.toJson());//序列化成字符串
+                out.flush();
+            }
+
+        } catch (Exception e) {
+            System.err.println("[ClientHandler] 连接处理异常: " + e.getMessage());
+        } finally {
+            try {
+                socket.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    //根据请求处理并输出响应
+    private GameMessage handle(GameMessage request){
+        String type = request.getType();
+        System.out.println("<UNK>handle<UNK>" + type);
+        PanelMessage panelMessage = new PanelMessage();
+        //回应
+        GameMessage response = null;
+
+        switch (type) {
+            case "HELLO":
+                response = new GameMessage("HELLO_ACK");
+                response.put(KeyType.STATUS, "SUCCESS");
+                response.put(KeyType.PANELMESSAGE, "欢迎连接服务器！");
+                break;
+
+            case MessageType.LOGIN:
+                panelMessage = gameService.login(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD) );
+
+                response = new GameMessage(MessageType.LOGIN_RESULT);
+                response.put(KeyType.STATUS, panelMessage.getStatus());//是否成功
+                response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());//具体原因
+                break;
+
+            case MessageType.REGISTER:
+                panelMessage = gameService.register(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD), request.getString(KeyType.EMAIL));
+
+                response = new GameMessage(MessageType.REGISTER_RESULT);
+                response.put(KeyType.STATUS, panelMessage.getStatus());
+                response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
+                break;
+
+            default:
+                response.put(KeyType.STATUS, "FAIL");
+                response.put(KeyType.PANELMESSAGE, "未知请求类型：" + type );
+        }
+        return response;
+    }
+
+
+}

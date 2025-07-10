@@ -1,5 +1,7 @@
 package org.example.client.net;
 
+import org.example.common.GameMessage;
+
 import java.net.Socket;
 import java.io.*;
 
@@ -12,17 +14,22 @@ public class SocketClient {
     public static void connect(String ip, int port) throws IOException {
         socket = new Socket(ip, port);
         in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream()));
+        out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream()),true);
         System.out.println("Connected to " + ip + ":" + port);
+
     }
 
     public static BufferedReader getReader() {
         return in;
     }
 
-    public static void sendMessage(String message){
+    //发送信息
+    public static void sendMessage(GameMessage msg){
         if(out != null){
-            out.println(message);
+            String json = msg.toJson();
+            out.println(json);
+            out.flush();
+            System.out.println("【客户端已发送】" + json);
         }
     }
 

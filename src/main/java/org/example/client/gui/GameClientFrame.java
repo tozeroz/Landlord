@@ -1,10 +1,13 @@
 package org.example.client.gui;
 
+import org.example.client.net.ClientReceiverThread;
 import org.example.client.net.SocketClient;
+import org.example.common.GameMessage;
 import org.example.common.PageConstants;
 
 import javax.swing.*;
 import java.awt.*;
+import java.net.URL;
 
 public class GameClientFrame extends JFrame {
     private CardLayout cardLayout;
@@ -14,7 +17,12 @@ public class GameClientFrame extends JFrame {
     public GameClientFrame() {
         setTitle("斗地主 - 联机版");
 
-        ImageIcon bgIcon = new ImageIcon(getClass().getResource("/images/background1.jpg"));
+        URL imageUrl = getClass().getResource("/images/background1.jpg");
+        if (imageUrl == null) {
+            JOptionPane.showMessageDialog(null, "图片加载失败！");
+            return;
+        }
+        ImageIcon bgIcon = new ImageIcon(imageUrl);
         int width = bgIcon.getIconWidth() / 2;
         int height = bgIcon.getIconHeight() / 2;
         System.out.println(width + " " + height);
@@ -39,7 +47,6 @@ public class GameClientFrame extends JFrame {
         mainPanel.add(welcomePanel, PageConstants.WELCOME);
         mainPanel.add(loginPanel, PageConstants.LOGIN);
         mainPanel.add(registerPanel, PageConstants.REGISTER);
-
 
         add(mainPanel);
     }
@@ -102,11 +109,21 @@ public class GameClientFrame extends JFrame {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             try {
-//                SocketClient.connect("localhost", 8888);
+                SocketClient.connect("127.0.0.1", 8888);
+
+
+                // 加一条初始化消息，避免服务器空等出错
+                GameMessage hello = new GameMessage("HELLO");
+                SocketClient.sendMessage(hello);
+
+                // 启动接收线程
+                new Thread(new ClientReceiverThread()).start();
+
                 new GameClientFrame().setVisible(true);
             } catch (Exception e) {
-//                JOptionPane.showMessageDialog(null, "无法连接服务器: " + e.getMessage());
-//                System.exit(1);
+                e.printStackTrace(); // 打印异常日志
+                JOptionPane.showMessageDialog(null, "无法连接服务器: " + e.getMessage());
+                System.exit(1);
             }
         });
     }

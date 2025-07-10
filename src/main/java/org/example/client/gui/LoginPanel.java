@@ -1,5 +1,9 @@
 package org.example.client.gui;
 
+import org.example.client.net.SocketClient;
+import org.example.common.GameMessage;
+import org.example.common.KeyType;
+import org.example.common.MessageType;
 import org.example.common.PageConstants;
 
 import javax.swing.*;
@@ -16,7 +20,7 @@ public class LoginPanel extends BackgroundPanel{
         add(createLoginForm());
     }
 
-    private JPanel createLoginForm(){
+    private JPanel createLoginForm() {
         // Panel2：中间的登录面板
         RoundedPanel formPanel = new RoundedPanel(25);
         formPanel.setBounds(243, 70, 390, 400);
@@ -88,7 +92,7 @@ public class LoginPanel extends BackgroundPanel{
         formPanel.add(passwordField, gbc);
 
         // 登录按钮（居中）
-        JButton loginBtn = new RoundedButton("登录", 30,new Color(0, 186, 244));
+        JButton loginBtn = new RoundedButton("登录", 30, new Color(0, 186, 244));
         loginBtn.setForeground(Color.WHITE);
         loginBtn.setFont(new Font("微软雅黑", Font.BOLD, 16));
         gbc.gridy++;
@@ -102,7 +106,7 @@ public class LoginPanel extends BackgroundPanel{
         formPanel.add(loginBtn, gbc);
 
         // 返回按钮
-        JButton backBtn = new RoundedButton("返回", 30,new Color(239, 82, 138));
+        JButton backBtn = new RoundedButton("返回", 30, new Color(239, 82, 138));
         backBtn.setForeground(Color.WHITE);
         backBtn.setFont(new Font("微软雅黑", Font.BOLD, 16));
         gbc.gridx = 0;
@@ -117,9 +121,9 @@ public class LoginPanel extends BackgroundPanel{
         JButton goRegisterBtn = new JButton("没有账号？点击注册");
         goRegisterBtn.setFont(new Font("微软雅黑", Font.BOLD, 12));
         goRegisterBtn.setBorderPainted(false);
-        goRegisterBtn.setForeground(new Color(139, 202 ,249));
+        goRegisterBtn.setForeground(new Color(139, 202, 249));
         goRegisterBtn.setContentAreaFilled(false);
-        gbc.fill  = GridBagConstraints.HORIZONTAL;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(15, 100, 3, 100);
         gbc.gridx = 0;
         gbc.gridy++;
@@ -130,19 +134,43 @@ public class LoginPanel extends BackgroundPanel{
         JButton goReviseBtn = new JButton("忘记密码？点击修改");
         goReviseBtn.setFont(new Font("微软雅黑", Font.BOLD, 12));
         goReviseBtn.setBorderPainted(false);
-        goReviseBtn.setForeground(new Color(139, 202 ,249));
+        goReviseBtn.setForeground(new Color(139, 202, 249));
         goReviseBtn.setContentAreaFilled(false);
-        gbc.fill  = GridBagConstraints.HORIZONTAL;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(2, 100, 10, 100);
         gbc.gridy++;
         formPanel.add(goReviseBtn, gbc);
 
-        backBtn.addActionListener(e ->{
+        //按钮监听
+        backBtn.addActionListener(e -> {
             parent.showPage(PageConstants.WELCOME);
         });
 
+        goRegisterBtn.addActionListener(e -> {
+            parent.showPage(PageConstants.REGISTER);
+        });
+
+        goReviseBtn.addActionListener(e -> {
+            parent.showPage(PageConstants.CHANGE_PASSWORD);
+        });
+
+        loginBtn.addActionListener(e -> {
+            String username = usernameField.getText().trim();
+            String password = new String(passwordField.getPassword()).trim();
+
+            if (username.isEmpty() || password.isEmpty()) {
+                JOptionPane.showMessageDialog(null, "请输入用户名和密码！");
+                return;
+            }
+
+            // 构造 GameMessage 并发送
+            GameMessage msg = new GameMessage(MessageType.LOGIN);
+            msg.put(KeyType.USERNAME, username);
+            msg.put(KeyType.PASSWORD, password);
+
+            SocketClient.sendMessage(msg);
+        });
         return formPanel;
     }
-
 }
 

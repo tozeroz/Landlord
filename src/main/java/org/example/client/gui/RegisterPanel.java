@@ -1,5 +1,8 @@
 package org.example.client.gui;
 
+import org.example.client.net.SocketClient;
+import org.example.common.GameMessage;
+import org.example.common.MessageType;
 import org.example.common.PageConstants;
 
 import javax.swing.*;
@@ -107,10 +110,30 @@ public class RegisterPanel extends BackgroundPanel{
         gbc.anchor = GridBagConstraints.EAST;
         formPanel.add(comfirmField, gbc);
 
+        // 邮箱标签
+        gbc.gridy++;
+        gbc.gridx = 0;
+        gbc.insets = new Insets(10, 50, 10, 5);
+        gbc.anchor = GridBagConstraints.EAST;
+        JLabel emailLabel = new JLabel("qq邮箱：");
+        emailLabel.setFont(new Font("微软雅黑", Font.BOLD, 20));
+        emailLabel.setForeground(new Color(147, 130, 253));
+        emailLabel.setPreferredSize(labelSize);
+        formPanel.add(emailLabel, gbc);
+
+        // 邮箱输入框
+        JPasswordField emailField = new JPasswordField(15);
+        emailField.setBackground(new Color(234, 241, 255));
+        emailField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251)));
+        gbc.gridx = 1;
+        gbc.insets = new Insets(10, 5, 10, 50);
+        gbc.anchor = GridBagConstraints.EAST;
+        formPanel.add(emailField, gbc);
+
         // 注册按钮
-        JButton loginBtn = new RoundedButton("注册", 30,new Color(0, 186, 244));
-        loginBtn.setForeground(Color.WHITE);
-        loginBtn.setFont(new Font("微软雅黑", Font.BOLD, 16));
+        JButton registerBtn = new RoundedButton("注册", 30,new Color(0, 186, 244));
+        registerBtn.setForeground(Color.WHITE);
+        registerBtn.setFont(new Font("微软雅黑", Font.BOLD, 16));
         gbc.gridy++;
         gbc.gridy++;
         gbc.gridx = 1;
@@ -119,7 +142,7 @@ public class RegisterPanel extends BackgroundPanel{
         gbc.weightx = 1.0;
         gbc.insets = new Insets(20, 10, 10, 50); // 给左右留点空白
         gbc.anchor = GridBagConstraints.EAST;
-        formPanel.add(loginBtn, gbc);
+        formPanel.add(registerBtn, gbc);
 
         // 返回按钮
         JButton backBtn = new RoundedButton("返回", 30,new Color(239, 82, 138));
@@ -144,12 +167,38 @@ public class RegisterPanel extends BackgroundPanel{
         gbc.gridx = 0;
         gbc.gridy++;
         gbc.gridwidth = 2;
+
         formPanel.add(goRegisterBtn, gbc);
 
         backBtn.addActionListener(e ->{
             parent.showPage(PageConstants.WELCOME);
         });
+        goRegisterBtn.addActionListener( e->{
+            parent.showPage(PageConstants.LOGIN);
+        });
 
+        registerBtn.addActionListener(e ->{
+            String username = usernameField.getText().trim();
+            String password = new String(passwordField.getPassword()).trim();
+            String email = emailField.getText().trim();
+            String comfirm = comfirmField.getText().trim();
+
+            if (username.isEmpty() || password.isEmpty() || email == null || email.isEmpty()) {
+                JOptionPane.showMessageDialog(null, "用户名、密码、邮箱不能为空！");
+                return;
+            }
+            if(!password.equals(comfirm)){
+                JOptionPane.showMessageDialog(null, "两次输入密码不一致!");
+                return;
+            }
+
+            GameMessage msg = new GameMessage(MessageType.REGISTER);
+            msg.put("username", username);
+            msg.put("password", password);
+            msg.put("email", email);
+
+            SocketClient.sendMessage(msg);
+        });
         return formPanel;
     }
 }
