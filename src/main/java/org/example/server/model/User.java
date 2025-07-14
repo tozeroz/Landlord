@@ -13,6 +13,8 @@ public class User {
     private int total_score;
     private int win_count;
     private boolean online;
+    private boolean amiya;
+    private boolean w;
     //TODO: 后续加上以购买的东西，或者累计得分或者胜利局数排行
 
     public User(){}
@@ -35,6 +37,8 @@ public class User {
         this.win_count = 0;
         this.online = false;
         this.create_time = LocalDateTime.now();
+        this.amiya = false;
+        this.w = false;
     }
 
     //getter和setter方法
@@ -67,6 +71,12 @@ public class User {
             LocalDateTime create_time){
         this.create_time = create_time;
     }
+    public void setAmiya(boolean amiya){
+        this.amiya = amiya;
+    }
+    public void setW(boolean w){
+        this.w = w;
+    }
     public String  getUsername(){
         return this.username;
     }
@@ -90,6 +100,12 @@ public class User {
     }
     public boolean getOnline(){
         return this.online;
+    }
+    public boolean getAmiya(){
+        return this.amiya;
+    }
+    public boolean getW(){
+        return this.w;
     }
 
     public void addWinCount(int winCount){

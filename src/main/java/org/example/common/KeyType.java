@@ -12,4 +12,6 @@ public class KeyType {
 
     public static final String STATUS = "status";
     public static final String PANELMESSAGE = "panel_message";
+    public static final String MESSAGE = "Message";
+    public static final String PURCHASE_TYPE = "purchase_type";
 }

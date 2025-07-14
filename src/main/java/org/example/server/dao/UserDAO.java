@@ -3,6 +3,7 @@ package org.example.server.dao;
 import org.example.server.model.User;
 
 public interface UserDAO {
+
     boolean userIdExists(String userId);
     boolean usernameExists(String username);
     boolean insertUser(User user);
@@ -10,5 +11,8 @@ public interface UserDAO {
     User getUserById(String userId);
     boolean updateOnlineStatus(String username, boolean online);
     //更改用户密码
-    public boolean updatePassword(String username, String newPassword);
+    boolean updatePassword(String username, String newPassword);
+    boolean purchase(String name, String username);
+    boolean updateMoney(String username, int money);
+    int getMoney(String username);
 }

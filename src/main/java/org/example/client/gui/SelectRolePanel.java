@@ -1,8 +1,12 @@
 package org.example.client.gui;
 
+import org.example.client.net.SocketClient;
 import org.example.client.role.RoleInfo;
 import org.example.client.role.RoleState;
+import org.example.common.GameMessage;
+import org.example.common.MessageType;
 import org.example.common.PageConstants;
+import org.example.common.KeyType;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,8 +23,9 @@ public class SelectRolePanel extends JPanel {
     private ArrayList<RoleInfo> roleInfos = new ArrayList<>(); // 保存所有角色信息
     private int currentIndex = 0;                 // 当前显示的角色索引
     private JButton actionButton;                 // 右下角操作按钮（选择/取消/购买）
+    private String selectedRoleName = null;//当前选中的角色
 
-    private final String[] mainRoles = {"rin0", "buro0", "marija0", "amiya2", "w2"};
+    private final String[] mainRoles = {"rin", "buro", "marija", "amiya", "w"};
     private int mainIndex = 0; // 用于左右切换角色（初始是第一个角色）
 
     public SelectRolePanel(GameClientFrame frame) {
@@ -60,17 +65,9 @@ public class SelectRolePanel extends JPanel {
         buttons.setOpaque(false);
         add(buttons);
         add(buttonPanel());
-        // 修改：使用分层面板替代OverlayLayout
-//        setLayout(new BorderLayout()); // 改为边界布局
-//        add(cardPanel, BorderLayout.CENTER); // 角色卡片在中心
 
-        // 修改：添加按钮面板到上层
-//        JPanel buttonLayer = new JPanel(new BorderLayout());
-//        buttonLayer.setOpaque(false); // 关键：使容器透明
-//        buttonLayer.add(buttonPanel(), BorderLayout.CENTER);
-//        add(buttonLayer, BorderLayout.CENTER); // 叠加到同一区域
-        // 显示当前角色
-        showCurrentRole();
+        //设置初始角色
+        switchToMainRole(mainRoles[0]);
 
     }
 
@@ -85,7 +82,7 @@ public class SelectRolePanel extends JPanel {
         topPanel.setOpaque(false);
         topPanel.setPreferredSize(new Dimension(870, 70));
 
-    // 添加“退出”按钮
+        // 添加“退出”按钮
         JButton exitBtn = createStyledButton("退出");
         exitBtn.setMargin(new Insets(0, 0, 0, 0)); // 无边距
         exitBtn.setAlignmentX(Component.LEFT_ALIGNMENT); // 左对齐
@@ -105,14 +102,12 @@ public class SelectRolePanel extends JPanel {
 
         JButton leftBtn = createStyledButton("<");
         leftBtn.addActionListener(e -> {
-            mainIndex = (mainIndex - 1 + mainRoles.length) % mainRoles.length;
-            switchTo(mainRoles[mainIndex]);
+            switchToPreviousRole();
         });
 
         JButton rightBtn = createStyledButton(">");
         rightBtn.addActionListener(e -> {
-            mainIndex = (mainIndex + 1) % mainRoles.length;
-            switchTo(mainRoles[mainIndex]);
+            switchToNextRole();
         });
 
         centerPanel.add(Box.createHorizontalStrut(20));
@@ -130,19 +125,7 @@ public class SelectRolePanel extends JPanel {
 
         actionButton = createStyledButton("选择");
         actionButton.addActionListener(e -> {
-            RoleInfo info = roleInfos.get(currentIndex);
-            String name = info.getName();
-
-            if (name.endsWith("0")) {
-                info.setState(RoleState.SELECTED);
-                switchTo(name.substring(0, name.length() - 1) + "1");
-            } else if (name.endsWith("1")) {
-                info.setState(RoleState.UNSELECTED);
-                switchTo(name.substring(0, name.length() - 1) + "0");
-            } else if (name.endsWith("2")) {
-                info.setState(RoleState.UNSELECTED);
-                switchTo(name.substring(0, name.length() - 1) + "0");
-            }
+            handleActionButtonClick();
         });
 
         bottomPanel.add(actionButton);
@@ -154,11 +137,70 @@ public class SelectRolePanel extends JPanel {
         topPanel.setOpaque(false);
         centerPanel.setOpaque(false);
         bottomPanel.setOpaque(false);
-       // rootPanel.setBackground(new Color(0, 255, 0)); // 显示绿色方便调试
+        // rootPanel.setBackground(new Color(0, 255, 0)); // 显示绿色方便调试
         rootPanel.setAlignmentX(0.0f);  // 覆盖到面板左上角
         rootPanel.setAlignmentY(0.0f);  // 覆盖到面板左上角
         rootPanel.setMaximumSize(new Dimension(870, 540)); // ⚠ 尺寸必须一致！
         return rootPanel;
+    }
+
+    private void switchToNextRole() {
+        mainIndex = (mainIndex + 1) % mainRoles.length;
+        switchToMainRole(mainRoles[mainIndex]);
+    }
+
+    private void switchToPreviousRole() {
+        mainIndex = (mainIndex - 1 + mainRoles.length) % mainRoles.length;
+        switchToMainRole(mainRoles[mainIndex]);
+    }
+
+    //切换角色
+    private void switchToMainRole(String roleBaseName) {
+        String roleName = determineRoleState(roleBaseName);
+        switchToRole(roleName);
+    }
+
+    //切换到指定角色面板
+    private void switchToRole(String roleName) {
+        //查找角色索引
+        for(int i = 0; i < roleInfos.size(); i++){
+            if(roleInfos.get(i).getName().equals(roleName)){
+                currentIndex = i;
+                break;
+            }
+        }
+
+        showCurrentRole();
+    }
+
+    //确定角色状态
+    private String determineRoleState(String roleBaseName) {
+       //检查是否已经购买角色
+        if(roleBaseName.equals("amiya") && !frame.getCurrentUser().getAmiya()){
+            return "amiya2";
+        }
+        if(roleBaseName.equals("w") && !frame.getCurrentUser().getW()){
+            return "w2";
+        }
+
+        //检查是否当前选中的角色
+        if(selectedRoleName != null && selectedRoleName.startsWith(roleBaseName)){
+            return roleBaseName + 1;
+        }
+
+        //默认未选中状态
+        return roleBaseName + 0;
+    }
+
+
+    //设置角色状态
+    private void setRoleState(String name, RoleState state) {
+        for (RoleInfo info : roleInfos) {
+            if (info.getName().equals(name)) {
+                info.setState(state);
+                break;
+            }
+        }
     }
     /**
      * 添加角色卡片信息
@@ -195,19 +237,65 @@ public class SelectRolePanel extends JPanel {
         }
     }
 
-    /**
-     * 根据名称切换角色卡片
-     */
-    private void switchTo(String targetName) {
-        for (int i = 0; i < roleInfos.size(); i++) {
-            if (roleInfos.get(i).getName().equals(targetName)) {
-                currentIndex = i;
-                break;
-            }
+    //处理不同右下角的事件
+    private void handleActionButtonClick(){
+        RoleInfo currentRole = roleInfos.get(currentIndex);
+        String roleName = currentRole.getName();
+        String roleBaseName = roleName.substring(0, roleName.length() - 1);
+
+        //处理不同状态
+        if(roleName.endsWith("0")){
+            //选择角色
+            selectRole(roleBaseName);
+        }else if(roleName.endsWith("1")){
+            //取消选择
+            deselectRole(roleBaseName);
+        }else if(roleName.endsWith("2")){
+            // 购买角色
+            purchaseRole(roleBaseName);
         }
-        showCurrentRole();
     }
 
+    private void selectRole(String roleBaseName) {
+        //取消之前选中的角色
+        if(selectedRoleName != null){
+            String prevBase = selectedRoleName.substring(0, selectedRoleName.length() - 1);
+            setRoleState(prevBase + "1", RoleState.SELECTED);
+            setRoleState(prevBase + "0", RoleState.UNSELECTED);
+        }
+
+        // 选中新角色
+        selectedRoleName = roleBaseName + "1";
+        setRoleState(selectedRoleName, RoleState.SELECTED);
+        setRoleState(roleBaseName + "0", RoleState.UNSELECTED);
+
+        // 切换到选中状态
+        switchToRole(selectedRoleName);
+    }
+    private void deselectRole(String roleBaseName) {
+        selectedRoleName = null;
+        setRoleState(roleBaseName + "1", RoleState.SELECTED);
+        setRoleState(roleBaseName + "0", RoleState.UNSELECTED);
+        switchToRole(roleBaseName + "0");
+    }
+    private void purchaseRole(String roleBaseName) {
+        if (frame.getCurrentUser().getMoney() >= 1000) {
+            purchase(roleBaseName);
+            // 假设购买成功后服务器会通知客户端更新状态
+            // 这里可以立即切换到未选中状态
+            switchToRole(roleBaseName + "0");
+        } else {
+            TipDialog.showMessage(frame, "余额不足！");
+        }
+    }
+
+    private void purchase(String name) {
+        GameMessage msg = new GameMessage(MessageType.PURCHASE);
+        msg.put(KeyType.PURCHASE_TYPE, name);
+        msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
+
+        SocketClient.sendMessage(msg);
+    }
     /**
      * 创建一个透明按钮，用于界面按钮统一样式
      */
@@ -219,19 +307,17 @@ public class SelectRolePanel extends JPanel {
         btn.setFocusPainted(false);
         //btn.setBackground(Color.BLACK);
 
-
-
 //        // 临时去除透明效果，方便调试
 //        btn.setOpaque(true); // 原来是 false
 //        btn.setContentAreaFilled(true); // 原来是 false
 //        btn.setBorderPainted(true); // 原来是 false
 //        btn.setFocusPainted(false);
-
-        // 设置明显的颜色边框
+//
+//         //设置明显的颜色边框
 //        btn.setBackground(new Color(0, 128, 255, 180)); // 半透明蓝色
 //        btn.setForeground(Color.WHITE);
-
-      //  btn.setBorder(BorderFactory.createLineBorder(Color.YELLOW, 2));
+//
+//        btn.setBorder(BorderFactory.createLineBorder(Color.YELLOW, 2));
 
         // 1. 增大按钮尺寸的核心设置
         Font buttonFont = new Font("微软雅黑", Font.BOLD, 32); // 增大字体

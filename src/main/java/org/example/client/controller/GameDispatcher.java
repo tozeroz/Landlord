@@ -67,6 +67,15 @@ public class GameDispatcher {
                 }
                 TipDialog.showMessage(GameClientFrame.getInstance(), message);
             }
+            case MessageType.BACKUP_RESULT -> {
+                String status = response.getString(KeyType.STATUS);
+                String message = response.getString(KeyType.PANELMESSAGE);
+
+                if ("SUCCESS".equals(status)) {
+                    UIManager.getInstance().showPage(PageConstants.WELCOME);
+                }
+                TipDialog.showMessage(GameClientFrame.getInstance(), message);
+            }
             case MessageType.CHANGE_PASSWORD_RESULT -> {
                 String status = response.getString(KeyType.STATUS);
                 String message = response.getString(KeyType.PANELMESSAGE);
@@ -83,6 +92,22 @@ public class GameDispatcher {
                 String message = response.getString(KeyType.PANELMESSAGE);
 
                 TipDialog.showMessage(GameClientFrame.getInstance(), message);
+            }
+
+            case MessageType.PURCHASE_RESULT -> {
+                String status = response.getString(KeyType.STATUS);
+                String message = response.getString(KeyType.PANELMESSAGE);
+
+                TipDialog.showMessage(GameClientFrame.getInstance(), message);
+            }
+
+            case MessageType.ERROR -> {
+                String status = response.getString(KeyType.STATUS);
+                String message = response.getString(KeyType.PANELMESSAGE);
+
+                if(status=="ERROR"){
+                    TipDialog.showMessage(GameClientFrame.getInstance(), message);
+                }
             }
             default -> {
                 // 其他消息类型处理

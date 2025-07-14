@@ -37,8 +37,8 @@ public class UserDAOImpl implements UserDAO{
     // 插入用户信息到数据库
     public boolean insertUser(User user) {
         String sql = "INSERT INTO users " +
-                "(user_id, username, password, email, online, total_score, win_count, money, create_time) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+                "(user_id, username, password, email, online, total_score, win_count, money, create_time, amiya, w) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), false, false)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -137,5 +137,61 @@ public class UserDAOImpl implements UserDAO{
         u.setCreateTime(createTime);
 
         return u;
+    }
+    //更新金额
+    public boolean updateMoney(String username, int money){
+        String sql = "UPDATE users SET money = money + ? WHERE username = ?";
+        try(Connection conn = DBUtil.getConnection();
+        PreparedStatement ps = conn.prepareStatement(sql)){
+
+            ps.setInt(1, money);
+            ps.setString(2, username);
+            int rows = ps.executeUpdate();
+            return rows > 0;
+
+        }catch(SQLException e){
+            e.printStackTrace();
+            return false;
+        }
+    }
+    //查询用户当前金额
+    public int getMoney(String username){
+        String sql = "SELECT money FROM users WHERE username - ?";
+        try(Connection conn = DBUtil.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql))
+        {
+
+            ps.setString(1, username);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("money");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return -1; // 查询失败或不存在，返回 -1 表示错误
+    }
+
+    public boolean purchase(String name, String username){
+        //验证输入参数
+        if(name == null || username == null ||(!name.equals("amiya") && !name.equals("w"))){
+            return false;
+        }
+
+        String sql = "UPDATE users SET" + name + " = true WHERE username = ?";
+
+        try(Connection conn = DBUtil.getConnection();
+        PreparedStatement ps = conn.prepareStatement(sql)){
+            ps.setString(1, username);
+            // 执行更新
+            int rowsAffected = ps.executeUpdate();
+
+            // 返回是否成功更新了记录
+            return rowsAffected > 0;
+        }catch (SQLException e) {
+            System.err.println("购买角色时发生数据库错误: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
     }
 }

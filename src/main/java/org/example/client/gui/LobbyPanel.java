@@ -1,8 +1,8 @@
 package org.example.client.gui;
 
 import org.example.client.manager.UIManager;
-import org.example.common.ColorType;
-import org.example.common.PageConstants;
+import org.example.client.net.SocketClient;
+import org.example.common.*;
 import org.example.server.model.User;
 
 import javax.swing.*;
@@ -118,7 +118,10 @@ public class LobbyPanel extends BackgroundPanel{
 
         //退出按钮绑定
         backBtn.addActionListener(e->{
-            UIManager.getInstance().showPage(PageConstants.LOGIN);
+            GameMessage msg = new GameMessage(MessageType.BACKUP);
+            msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
+
+            SocketClient.sendMessage(msg);
         });
 
         //角色按钮绑定

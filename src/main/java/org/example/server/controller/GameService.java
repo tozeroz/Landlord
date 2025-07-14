@@ -70,7 +70,17 @@ public class GameService {
         }
         return msg;
     }
+    public PanelMessage back_up(String username){
+        PanelMessage msg = new PanelMessage();
+        if (username == null || username.isEmpty()) {
+            msg.setStatus("FAIL");
+        }
+        userDAO.updateOnlineStatus(username, false);
+        msg.setStatus("SUCCESS");
+        msg.setMessage("用户" + username + "已退出");
 
+        return msg;
+    }
     public PanelMessage changePassword_sendEmail(String username, String email){
         PanelMessage msg = new PanelMessage();
         if (!userDAO.usernameExists(username)) {
@@ -144,5 +154,27 @@ public class GameService {
         String code;
         code = String.format("%04d", random.nextInt(10000));
         return code;
+    }
+
+    public PanelMessage purchase(String name, String username) {
+        PanelMessage msg = new PanelMessage();
+        User user = userDAO.getUserByUsername(username);
+
+        //先判断余额是否足够
+        if(userDAO.getMoney(user.getUsername()) >= 1000){
+            if(userDAO.purchase(name, username)){
+                msg.setStatus("SUCCESS");
+                msg.setMessage("购买" + name + "成功！");
+                userDAO.updateMoney(user.getUsername(), -1000);
+            }else{
+                msg.setStatus("FAIL");
+                msg.setMessage("购买" + name + "失败!");
+            }
+        }else{
+            msg.setStatus("FAIL");
+            msg.setMessage("余额不足！");
+        }
+
+        return msg;
     }
 }

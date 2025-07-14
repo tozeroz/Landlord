@@ -30,32 +30,39 @@ public class ClientHandler implements Runnable {
 
             String line;
             while ((line = in.readLine()) != null) {
-                System.out.println("进入了while循环" + line);
+                System.out.println("[Request] " + line);
                 //获取请求
                 GameMessage request = GameMessage.fromJson(line);//反序列化成GameMessage
 
                 GameMessage response = handle(request);//处理核心
 
-                out.println(response.toJson());//序列化成字符串
-                out.flush();
+                if (response != null) {
+                    out.println(response.toJson());//序列化成字符串
+                    out.flush();
+                }
             }
 
         } catch (Exception e) {
             System.err.println("[ClientHandler] 连接处理异常: " + e.getMessage());
+            e.printStackTrace();
         } finally {
             try {
                 socket.close();
+                System.out.println("[ClientHandler] Client disconnected: " + socket.getInetAddress());
             } catch (IOException e) {
-                e.printStackTrace();
+                System.err.println("[ClientHandler] Error closing socket: " + e.getMessage());
             }
         }
     }
 
     //根据请求处理并输出响应
     private GameMessage handle(GameMessage request){
+        if (request == null) {
+            return createErrorResponse("Null request received");
+        }
         String type = request.getType();
-        System.out.println("<UNK>handle<UNK>" + type);
-        PanelMessage panelMessage = new PanelMessage();
+        System.out.println("[Handle] Processing:" + type);
+        PanelMessage panelMessage;
         //回应
         GameMessage response = null;
 
@@ -86,6 +93,14 @@ public class ClientHandler implements Runnable {
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
                 break;
 
+            case MessageType.BACKUP:
+                System.out.println(request);
+                panelMessage = gameService.back_up(request.getString(KeyType.USERNAME));
+                response = new GameMessage(MessageType.BACKUP_RESULT);
+                response.put(KeyType.STATUS, panelMessage.getStatus());
+                response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
+                break;
+
             case MessageType.SEND_EMAIL:
                 panelMessage = gameService.changePassword_sendEmail(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD));
 
@@ -101,12 +116,23 @@ public class ClientHandler implements Runnable {
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
                 break;
 
+            case MessageType.PURCHASE:
+                panelMessage = gameService.purchase(request.getString(KeyType.PURCHASE_TYPE), request.getString(KeyType.USERNAME));
+                response = new GameMessage(MessageType.PURCHASE_RESULT);
+                response.put(KeyType.STATUS, panelMessage.getStatus());
+                response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
+                break;
+
             default:
-                response.put(KeyType.STATUS, "FAIL");
-                response.put(KeyType.PANELMESSAGE, "未知请求类型：" + type );
+                return createErrorResponse("未知请求类型：" + type);
         }
         return response;
     }
-
+    private GameMessage createErrorResponse(String errorMessage) {
+        GameMessage response = new GameMessage(MessageType.ERROR);
+        response.put(KeyType.STATUS, "ERROR");
+        response.put(KeyType.MESSAGE, errorMessage);
+        return response;
+    }
 
 }
