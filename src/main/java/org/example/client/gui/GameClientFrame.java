@@ -4,17 +4,21 @@ import org.example.client.net.ClientReceiverThread;
 import org.example.client.net.SocketClient;
 import org.example.common.GameMessage;
 import org.example.common.PageConstants;
+import org.example.client.manager.UIManager;
+import org.example.server.model.User;
 
 import javax.swing.*;
 import java.awt.*;
 import java.net.URL;
 
 public class GameClientFrame extends JFrame {
-    private CardLayout cardLayout;
-    private JPanel mainPanel;
-    private String currentUser;
+    private static GameClientFrame instance = null; //单例引用
+    private CardLayout cardLayout = null;
+    private JPanel mainPanel = null;
+    private User currentUser = null;
 
     public GameClientFrame() {
+        instance = this;
         setTitle("斗地主 - 联机版");
 
         URL imageUrl = getClass().getResource("/images/background1.jpg");
@@ -23,8 +27,8 @@ public class GameClientFrame extends JFrame {
             return;
         }
         ImageIcon bgIcon = new ImageIcon(imageUrl);
-        int width = bgIcon.getIconWidth() / 2;
-        int height = bgIcon.getIconHeight() / 2;
+        int width = 900;
+        int height = 580;
         System.out.println(width + " " + height);
         setSize(width, height);
 
@@ -33,6 +37,9 @@ public class GameClientFrame extends JFrame {
         initUI();
     }
 
+    public static GameClientFrame getInstance(){
+        return instance;
+    }
     private void initUI(){
         cardLayout  = new CardLayout();
         mainPanel = new JPanel(cardLayout);
@@ -40,20 +47,17 @@ public class GameClientFrame extends JFrame {
         //加载初始页面与背景图片
         JPanel welcomePanel = createWelcomePanel();
         welcomePanel.setLayout(null);
-
-        LoginPanel loginPanel = new LoginPanel(this);
-        RegisterPanel registerPanel = new RegisterPanel(this);
-
         mainPanel.add(welcomePanel, PageConstants.WELCOME);
-        mainPanel.add(loginPanel, PageConstants.LOGIN);
-        mainPanel.add(registerPanel, PageConstants.REGISTER);
+
+        // 初始化 UIManager 并注册所有页面
+        UIManager.getInstance().init(this);
 
         add(mainPanel);
     }
 
     private JPanel createWelcomePanel(){
         //背景图
-        BackgroundPanel panel = new BackgroundPanel("src/main/resources/images/background1.jpg");
+        BackgroundPanel panel = new BackgroundPanel("/images/background1.jpg");
         panel.setLayout(null);
 
         JButton loginBtn = createRoundedButton("登录");
@@ -98,12 +102,18 @@ public class GameClientFrame extends JFrame {
         cardLayout.show(mainPanel, pageName);
     }
 
-    public void setCurrentUser(String currentUser){
-        this.currentUser = currentUser;
+    public void setCurrentUser(User user) {
+        this.currentUser = user;
+        System.out.println("setCurrentUser" + this.currentUser.toString());
     }
 
-    public String getCurrentUser() {
-        return currentUser;
+    public User getCurrentUser() {
+        if(this.currentUser == null){
+            return null;
+        }else {
+            System.out.println("getCurrentUser"+this.currentUser.toString());
+            return this.currentUser;
+        }
     }
 
     public static void main(String[] args) {

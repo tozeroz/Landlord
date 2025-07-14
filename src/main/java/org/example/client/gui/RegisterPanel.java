@@ -10,9 +10,13 @@ import java.awt.*;
 
 public class RegisterPanel extends BackgroundPanel{
     private final GameClientFrame parent;
+    private JTextField usernameField = new JTextField(15);
+    private JPasswordField passwordField = new JPasswordField(15);
+    private JTextField emailField = new JTextField(15);
+    private JPasswordField comfirmField = new JPasswordField(15);
 
     public RegisterPanel(GameClientFrame frame) {
-        super("src/main/resources/images/background2.1.jpg");
+        super("/images/background2.1.jpg");
         this.parent = frame;
         setLayout(null);
 
@@ -22,7 +26,7 @@ public class RegisterPanel extends BackgroundPanel{
     private JPanel createRegisterForm(){
         // Panel2：中间的面板
         RoundedPanel formPanel = new RoundedPanel(25);
-        formPanel.setBounds(243, 70, 390, 400);
+        formPanel.setBounds(243, 70, 400, 400);
         formPanel.setLayout(new GridBagLayout());
         formPanel.setBackground(new Color(94, 48, 150));
 
@@ -60,7 +64,7 @@ public class RegisterPanel extends BackgroundPanel{
         formPanel.add(usernameLabel, gbc);
 
         // 用户名输入框
-        JTextField usernameField = new JTextField(15);
+
         //usernameField.setBorder(new RoundedBorder(15));
         usernameField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251))); // 修改边框样式
         usernameField.setBackground(new Color(234, 241, 255));
@@ -82,7 +86,7 @@ public class RegisterPanel extends BackgroundPanel{
         formPanel.add(passwordLabel, gbc);
 
         // 密码输入框
-        JPasswordField passwordField = new JPasswordField(15);
+
         passwordField.setBackground(new Color(234, 241, 255));
         passwordField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251)));
         gbc.gridx = 1;
@@ -102,7 +106,7 @@ public class RegisterPanel extends BackgroundPanel{
         formPanel.add(confirmLabel, gbc);
 
         // 确认密码输入框
-        JPasswordField comfirmField = new JPasswordField(15);
+
         comfirmField.setBackground(new Color(234, 241, 255));
         comfirmField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251)));
         gbc.gridx = 1;
@@ -122,7 +126,7 @@ public class RegisterPanel extends BackgroundPanel{
         formPanel.add(emailLabel, gbc);
 
         // 邮箱输入框
-        JPasswordField emailField = new JPasswordField(15);
+
         emailField.setBackground(new Color(234, 241, 255));
         emailField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251)));
         gbc.gridx = 1;
@@ -184,11 +188,16 @@ public class RegisterPanel extends BackgroundPanel{
             String comfirm = comfirmField.getText().trim();
 
             if (username.isEmpty() || password.isEmpty() || email == null || email.isEmpty()) {
-                JOptionPane.showMessageDialog(null, "用户名、密码、邮箱不能为空！");
+                TipDialog.showMessage(GameClientFrame.getInstance(), "用户名、密码、邮箱不能为空！");
                 return;
             }
+            if (!email.matches("^[1-9]\\d{4,10}@qq\\.com$")) {
+                TipDialog.showMessage(GameClientFrame.getInstance(), "暂时只支持 QQ 邮箱\n" + "请输入正确的 QQ 邮箱地址！");
+                return;
+            }
+
             if(!password.equals(comfirm)){
-                JOptionPane.showMessageDialog(null, "两次输入密码不一致!");
+                TipDialog.showMessage(GameClientFrame.getInstance(), "两次输入密码不一致!");
                 return;
             }
 
@@ -200,5 +209,12 @@ public class RegisterPanel extends BackgroundPanel{
             SocketClient.sendMessage(msg);
         });
         return formPanel;
+    }
+
+    public void clearFields() {
+        usernameField.setText("");
+        passwordField.setText("");
+        emailField.setText("");
+        comfirmField.setText("");
     }
 }

@@ -5,10 +5,13 @@ import org.example.common.GameMessage;
 import org.example.common.KeyType;
 import org.example.common.MessageType;
 import org.example.server.controller.GameService;
+import org.example.server.dao.UserDAOImpl;
 import org.example.server.model.PanelMessage;
+import org.example.server.model.User;
 
 import java.io.*;
 import java.net.Socket;
+import java.util.Map;
 
 //处理客户端连接
 public class ClientHandler implements Runnable {
@@ -65,16 +68,35 @@ public class ClientHandler implements Runnable {
 
             case MessageType.LOGIN:
                 panelMessage = gameService.login(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD) );
-
                 response = new GameMessage(MessageType.LOGIN_RESULT);
                 response.put(KeyType.STATUS, panelMessage.getStatus());//是否成功
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());//具体原因
+
+                // 把data Map里的内容全部放入response
+                for (Map.Entry<String, Object> entry : panelMessage.getData().entrySet()) {
+                    response.put(entry.getKey(), entry.getValue());
+                }
                 break;
 
             case MessageType.REGISTER:
                 panelMessage = gameService.register(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD), request.getString(KeyType.EMAIL));
 
                 response = new GameMessage(MessageType.REGISTER_RESULT);
+                response.put(KeyType.STATUS, panelMessage.getStatus());
+                response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
+                break;
+
+            case MessageType.SEND_EMAIL:
+                panelMessage = gameService.changePassword_sendEmail(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD));
+
+                response = new GameMessage(MessageType.SEND_EMAIL_RESULT);
+                response.put(KeyType.STATUS, panelMessage.getStatus());
+                response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
+                break;
+
+            case MessageType.CHANGE_PASSWORD:
+                panelMessage = gameService.resetPassword(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD), request.getString(KeyType.CODE));
+                response = new GameMessage(MessageType.CHANGE_PASSWORD_RESULT);
                 response.put(KeyType.STATUS, panelMessage.getStatus());
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
                 break;

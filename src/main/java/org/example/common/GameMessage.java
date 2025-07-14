@@ -51,6 +51,7 @@ public class GameMessage {
 
     //获取指定键的值或对象
     public String getString(String key) {
+        if (!data.has(key)) return null;
         return data.get(key).getAsString();
     }
 

@@ -3,10 +3,8 @@ package org.example.server.dao;
 import org.example.server.model.User;
 import org.example.util.DBUtil;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
+import java.time.LocalDateTime;
 
 public class UserDAOImpl implements UserDAO{
     //是否能通过id找到用户
@@ -36,22 +34,33 @@ public class UserDAOImpl implements UserDAO{
         return false;
     }
 
-    //在表中插入新用户
+    // 插入用户信息到数据库
     public boolean insertUser(User user) {
-        String sql = "INSERT INTO users (userId, username, password, email, online, totalScore, winCount) VALUES (?, ?, ?, ?, 0, 0, 0)";
+        String sql = "INSERT INTO users " +
+                "(user_id, username, password, email, online, total_score, win_count, money, create_time) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
+
             stmt.setString(1, user.getUserId());
             stmt.setString(2, user.getUsername());
             stmt.setString(3, user.getPassword());
             stmt.setString(4, user.getEmail());
+            stmt.setBoolean(5, false); // 在线状态
+            stmt.setInt(6, 0);         // 初始总分
+            stmt.setInt(7, 0);         // 初始胜场
+            stmt.setInt(8, user.getMoney()); // 初始金币（从 user 对象里获取）
+
             return stmt.executeUpdate() > 0;
+
         } catch (Exception e) {
+            System.err.println("[UserDAO] 插入用户失败：");
+            System.err.println("SQL: " + sql);
             e.printStackTrace();
         }
         return false;
     }
-
     //通过用户名找到用户
     public User getUserByUsername(String username) {
         String sql = "SELECT * FROM users WHERE username = ?";
@@ -83,6 +92,7 @@ public class UserDAOImpl implements UserDAO{
         return null;
     }
 
+    //更新在线状态
     public boolean updateOnlineStatus(String username, boolean online) {
         String sql = "UPDATE users SET online = ? WHERE username = ?";
         try (Connection conn = DBUtil.getConnection();
@@ -95,15 +105,37 @@ public class UserDAOImpl implements UserDAO{
         }
         return false;
     }
+    //更改用户密码
+    public boolean updatePassword(String username, String newPassword){
+        String sql = "UPDATE users SET password = ? WHERE username = ?";
+        try(Connection conn = DBUtil.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql)){
+            stmt.setString(1, newPassword );
+            stmt.setString(2, username);
+            int rows = stmt.executeUpdate(); // 执行更新，返回影响的行数
+            return rows > 0; // 若更新成功返回 true
+
+        } catch (Exception e) {
+            e.printStackTrace(); // 打印异常信息（开发阶段）
+        }
+        return false; // 更新失败
+    }
 
     private User parseUser(ResultSet rs) throws SQLException {
         User u = new User();
-        u.setId(rs.getInt("id"));
         u.setUserId(rs.getString("user_id"));
         u.setUsername(rs.getString("username"));
         u.setPassword(rs.getString("password"));
         u.setEmail(rs.getString("email"));
         u.setOnline(rs.getBoolean("online"));
+        u.setTotalScore(rs.getInt("total_score"));
+        u.setWinCount(rs.getInt("win_count"));
+        u.setMoney(rs.getInt("money"));
+
+        Timestamp ts = rs.getTimestamp("create_time");
+        LocalDateTime createTime = ts.toLocalDateTime();
+        u.setCreateTime(createTime);
+
         return u;
     }
 }

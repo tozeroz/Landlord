@@ -1,19 +1,19 @@
 package org.example.client.gui;
 
 import org.example.client.net.SocketClient;
-import org.example.common.GameMessage;
-import org.example.common.KeyType;
-import org.example.common.MessageType;
-import org.example.common.PageConstants;
+import org.example.client.manager.UIManager;
+import org.example.common.*;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class LoginPanel extends BackgroundPanel{
     private final GameClientFrame parent;
+    private JPasswordField passwordField = new JPasswordField(15);
+    private JTextField usernameField = new JTextField(15);
 
     public LoginPanel(GameClientFrame frame) {
-        super("src/main/resources/images/background2.1.jpg");
+        super("/images/background2.1.jpg");
         this.parent = frame;
         setLayout(null);
 
@@ -23,9 +23,9 @@ public class LoginPanel extends BackgroundPanel{
     private JPanel createLoginForm() {
         // Panel2：中间的登录面板
         RoundedPanel formPanel = new RoundedPanel(25);
-        formPanel.setBounds(243, 70, 390, 400);
+        formPanel.setBounds(243, 70, 400, 400);
         formPanel.setLayout(new GridBagLayout());
-        formPanel.setBackground(new Color(94, 48, 150));
+        formPanel.setBackground(ColorType.bk1);
 
 
         //标签设置
@@ -61,7 +61,7 @@ public class LoginPanel extends BackgroundPanel{
         formPanel.add(usernameLabel, gbc);
 
         // 用户名输入框
-        JTextField usernameField = new JTextField(15);
+
         //usernameField.setBorder(new RoundedBorder(15));
         usernameField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251))); // 修改边框样式
         usernameField.setBackground(new Color(234, 241, 255));
@@ -83,7 +83,7 @@ public class LoginPanel extends BackgroundPanel{
         formPanel.add(passwordLabel, gbc);
 
         // 密码输入框
-        JPasswordField passwordField = new JPasswordField(15);
+
         passwordField.setBackground(new Color(234, 241, 255));
         passwordField.setBorder(BorderFactory.createLineBorder(new Color(148, 126, 251)));
         gbc.gridx = 1;
@@ -143,13 +143,14 @@ public class LoginPanel extends BackgroundPanel{
 
         //按钮监听
         backBtn.addActionListener(e -> {
-            parent.showPage(PageConstants.WELCOME);
+            UIManager.getInstance().showPage(PageConstants.WELCOME);
+           // parent.showPage(PageConstants.WELCOME);
         });
-
+        // 跳转注册页面
         goRegisterBtn.addActionListener(e -> {
             parent.showPage(PageConstants.REGISTER);
         });
-
+        // 跳转修改密码页面
         goReviseBtn.addActionListener(e -> {
             parent.showPage(PageConstants.CHANGE_PASSWORD);
         });
@@ -159,7 +160,7 @@ public class LoginPanel extends BackgroundPanel{
             String password = new String(passwordField.getPassword()).trim();
 
             if (username.isEmpty() || password.isEmpty()) {
-                JOptionPane.showMessageDialog(null, "请输入用户名和密码！");
+                TipDialog.showMessage(GameClientFrame.getInstance(), "请输入用户名和密码");
                 return;
             }
 
@@ -171,6 +172,11 @@ public class LoginPanel extends BackgroundPanel{
             SocketClient.sendMessage(msg);
         });
         return formPanel;
+    }
+
+    public void clearFields() {
+        usernameField.setText("");
+        passwordField.setText("");
     }
 }
 

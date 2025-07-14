@@ -9,4 +9,6 @@ public interface UserDAO {
     User getUserByUsername(String username);
     User getUserById(String userId);
     boolean updateOnlineStatus(String username, boolean online);
+    //更改用户密码
+    public boolean updatePassword(String username, String newPassword);
 }

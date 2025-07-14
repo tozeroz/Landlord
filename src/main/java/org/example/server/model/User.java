@@ -1,14 +1,17 @@
 package org.example.server.model;
 
+import java.time.LocalDateTime;
+import java.util.Calendar;
+
 public class User {
-    private int id;
     private String userId;
     private String username;
     private String password;
     private String email;
     private int money;
-    private int totalScore;
-    private int winCount;
+    private LocalDateTime create_time;
+    private int total_score;
+    private int win_count;
     private boolean online;
     //TODO: 后续加上以购买的东西，或者累计得分或者胜利局数排行
 
@@ -28,9 +31,10 @@ public class User {
         this.password = password;
         this.email = email;
         this.money = money;
-//        this.totalScore = 0;
-//        this.winCount = 0;
-//        this.online = false;
+        this.total_score = 0;
+        this.win_count = 0;
+        this.online = false;
+        this.create_time = LocalDateTime.now();
     }
 
     //getter和setter方法
@@ -46,20 +50,22 @@ public class User {
     public void setMoney(int money){
         this.money = money;
     }
-    public void setTotalScore(int totalScore){
-        this.totalScore = totalScore;
+    public void setTotalScore(int total_score){
+        this.total_score = total_score;
     }
     public void setOnline(boolean online){
         this.online = online;
     }
-    public void setId(int id){
-        this.id = id;
-    }
+
     public void setUserId(String id){
         this.userId = id;
     }
-    public void addWinCount(int winCount){
-        this.winCount += winCount;
+    public void setWinCount(int win_count){
+        this.win_count = win_count;
+    }
+    public void setCreateTime(
+            LocalDateTime create_time){
+        this.create_time = create_time;
     }
     public String  getUsername(){
         return this.username;
@@ -77,14 +83,29 @@ public class User {
         return this.money;
     }
     public  int getTotalScore(){
-        return this.totalScore;
+        return this.total_score;
     }
     public int getWinCount(){
-        return this.winCount;
+        return this.win_count;
     }
     public boolean getOnline(){
         return this.online;
     }
 
-
+    public void addWinCount(int winCount){
+        this.win_count += winCount;
+    }
+    //调试
+    public String toString(){
+        return "User{" +
+                "userId='" + userId + '\'' +
+                ", username='" + username + '\'' +
+                ", password='" + password + '\'' +
+                ", money=" + money +
+                ", create_time=" + create_time +
+                ", total_score=" + total_score +
+                ", win_count=" + win_count +
+                ", online=" + online +
+                '}';
+    }
 }
