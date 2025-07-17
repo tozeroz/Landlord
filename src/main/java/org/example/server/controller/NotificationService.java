@@ -22,6 +22,8 @@ public class NotificationService {
                     "<p>您已成功绑定邮箱：<strong style='color: #1E88E5;'>" + email + "</strong></p>" +
                     "<p>您的用户id为<strong style='color: #1E88E5;'>" + id + "</strong></p>" +
                     "<p>今后将会通过此邮箱向您发送账号<strong>" + username + "</strong>的验证码，请留意。</p>" +
+//                    "<p>今后将会通过此邮箱向您发送一些<strong>奇奇怪怪</strong>的消息，请留意。</p>" +
+//                    "<p>zwf说让你给她一个原谅你的理由，就可以原谅你</p>" +
                     "<hr style='border: none; border-top: 1px solid #eee;'>" +
                     "<p style='font-size: 12px; color: #999;'>本邮件由系统自动发送，请勿回复。</p>" +
                     "</div>" +

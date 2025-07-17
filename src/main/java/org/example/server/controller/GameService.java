@@ -1,21 +1,23 @@
 package org.example.server.controller;
 
-import org.example.common.KeyType;
+import org.example.common.constant.KeyType;
 import org.example.server.dao.UserDAO;
 import org.example.server.dao.UserDAOImpl;
 import org.example.server.model.PanelMessage;
-import org.example.server.model.User;
+import org.example.common.model.User;
 import org.example.util.VerificationCodeCache;
 
+import java.sql.SQLException;
 import java.util.Random;
 
 public class GameService {
     private final UserDAO userDAO = new UserDAOImpl();
 
     //验证登录是否成功
-    public PanelMessage login(String username, String password){
+    public PanelMessage login(String username, String password) {
         PanelMessage msg = new PanelMessage();
         User user = userDAO.getUserByUsername(username);
+        System.out.println("gameservice中login获得的user数据：" + user.toString());
         if (user == null) {
             msg.setStatus("FAIL");
             msg.setMessage("用户不存在");
@@ -27,6 +29,15 @@ public class GameService {
             msg.setStatus("SUCCESS");
             msg.setMessage("登录成功");
 
+            try{
+                if (user.isFirstLogin()) {
+                    user.setMoney(user.getMoney() + 1000);
+                    user.setFirstLogin(false); // ✅ 记得更新内存对象，否则客户端收到的仍为true
+                    userDAO.updateMoneyAndFirstLogin(user.getUsername(), user.getMoney());
+                    msg.setMessage("欢迎首次登录！已赠送一千金币！");
+            }}catch (SQLException e){
+                e.printStackTrace();
+            }
             // 把用户信息放到msg里传给客户端
             msg.putData(KeyType.USERID, user.getUserId());
             msg.putData(KeyType.PASSWORD, user.getPassword());
@@ -35,7 +46,9 @@ public class GameService {
             msg.putData(KeyType.MONEY, user.getMoney());
             msg.putData(KeyType.TOTALSCORE, user.getTotalScore());
             msg.putData(KeyType.WINCOUNT, user.getWinCount());
-
+            msg.putData(KeyType.AMIYA, user.getAmiya());
+            msg.putData(KeyType.W, user.getW());
+            msg.putData(KeyType.FIRSTLOFIN, user.isFirstLogin());
         }
         return msg;
     }
@@ -109,7 +122,7 @@ public class GameService {
     public PanelMessage resetPassword(String username, String newPassword, String code){
         PanelMessage msg = new PanelMessage();
 
-        if(!userDAO.usernameExists(username)){
+        if(!userDAO.userIdExists(username)){
             msg.setStatus("FAIL");
             msg.setMessage("用户名不存在！");
             return msg;
@@ -156,25 +169,47 @@ public class GameService {
         return code;
     }
 
-    public PanelMessage purchase(String name, String username) {
+    public PanelMessage purchase(String roleName, String username) {
         PanelMessage msg = new PanelMessage();
         User user = userDAO.getUserByUsername(username);
+        System.out.println("game_service-purchase: " + username + " 尝试购买 " + roleName + "，当前余额: " + user.getMoney());
 
-        //先判断余额是否足够
-        if(userDAO.getMoney(user.getUsername()) >= 1000){
-            if(userDAO.purchase(name, username)){
-                msg.setStatus("SUCCESS");
-                msg.setMessage("购买" + name + "成功！");
-                userDAO.updateMoney(user.getUsername(), -1000);
-            }else{
+            // 检查是否已拥有该角色
+            if ((roleName.equals("amiya") && user.getAmiya()) ||
+                    (roleName.equals("w") && user.getW())) {
                 msg.setStatus("FAIL");
-                msg.setMessage("购买" + name + "失败!");
+                msg.setMessage("您已拥有该角色");
+                return msg;
             }
-        }else{
-            msg.setStatus("FAIL");
-            msg.setMessage("余额不足！");
-        }
 
-        return msg;
+            // 检查余额
+            if (user.getMoney() < 1000) {
+                msg.setStatus("FAIL");
+                msg.setMessage("余额不足，需要1000金币");
+                return msg;
+            }
+
+            // 执行购买
+            boolean purchaseSuccess = userDAO.purchase(roleName, username);
+            boolean updateMoneySuccess = userDAO.updateMoney(username, -1000);
+
+            if (purchaseSuccess && updateMoneySuccess) {
+                // 获取更新后的用户信息
+                User updatedUser = userDAO.getUserByUsername(username);
+
+                msg.setStatus("SUCCESS");
+                msg.setMessage("购买" + roleName + "成功！");
+
+                // 添加最新数据
+                msg.putData(KeyType.MONEY, updatedUser.getMoney());
+                msg.putData(KeyType.AMIYA, updatedUser.getAmiya());
+                msg.putData(KeyType.W, updatedUser.getW());
+                msg.putData(KeyType.USERNAME, updatedUser.getUsername());
+            } else {
+                msg.setStatus("FAIL");
+                msg.setMessage("购买失败，请稍后重试");
+            }
+
+            return msg;
     }
 }

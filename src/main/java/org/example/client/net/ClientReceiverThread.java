@@ -1,7 +1,7 @@
 package org.example.client.net;
 
 import org.example.client.controller.GameDispatcher;
-import org.example.common.GameMessage;
+import org.example.common.model.GameMessage;
 
 import java.io.BufferedReader;
 

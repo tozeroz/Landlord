@@ -1,6 +1,6 @@
 package org.example.client.net;
 
-import org.example.common.GameMessage;
+import org.example.common.model.GameMessage;
 
 import java.net.Socket;
 import java.io.*;

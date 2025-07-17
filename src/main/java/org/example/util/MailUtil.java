@@ -26,7 +26,7 @@ public class MailUtil {
         try{
             //创建邮件
             Message message = new MimeMessage(session);
-            message.setFrom(new InternetAddress(FROM, "ATM系统"));//设置发件人
+            message.setFrom(new InternetAddress(FROM, "喵斯斗地主系统"));//设置发件人
             message.setRecipient(Message.RecipientType.TO, new InternetAddress(to));//设置收件人
             //设置邮件标题
             message.setSubject(subject);

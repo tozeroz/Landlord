@@ -1,7 +1,6 @@
-package org.example.server.model;
+package org.example.common.model;
 
 import java.time.LocalDateTime;
-import java.util.Calendar;
 
 public class User {
     private String userId;
@@ -15,6 +14,7 @@ public class User {
     private boolean online;
     private boolean amiya;
     private boolean w;
+    private boolean first_login;
     //TODO: 后续加上以购买的东西，或者累计得分或者胜利局数排行
 
     public User(){}
@@ -39,7 +39,23 @@ public class User {
         this.create_time = LocalDateTime.now();
         this.amiya = false;
         this.w = false;
+        this.first_login = true;
     }
+    public User(String userId, String username, String password, String email, int money, int total_score, int win_count, boolean online, boolean amiya, boolean w, boolean first_login){
+        this.userId = userId;
+        this.username = username;
+        this.password = password;
+        this.email = email;
+        this.money = money;
+        this.total_score = total_score;
+        this.win_count = win_count;
+        this.online = online;
+        this.create_time = LocalDateTime.now();
+        this.amiya = amiya;
+        this.w = w;
+        this.first_login = first_login;
+    }
+
 
     //getter和setter方法
     public void setUsername(String username){
@@ -122,6 +138,16 @@ public class User {
                 ", total_score=" + total_score +
                 ", win_count=" + win_count +
                 ", online=" + online +
+                ", amiya=" + amiya +
+                ", w=" + w +
                 '}';
+    }
+
+    public boolean isFirstLogin() {
+        return first_login;
+    }
+
+    public void setFirstLogin(boolean b) {
+        first_login = b;
     }
 }

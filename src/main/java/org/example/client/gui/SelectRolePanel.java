@@ -3,10 +3,10 @@ package org.example.client.gui;
 import org.example.client.net.SocketClient;
 import org.example.client.role.RoleInfo;
 import org.example.client.role.RoleState;
-import org.example.common.GameMessage;
-import org.example.common.MessageType;
-import org.example.common.PageConstants;
-import org.example.common.KeyType;
+import org.example.common.model.GameMessage;
+import org.example.common.constant.MessageType;
+import org.example.common.constant.PageConstants;
+import org.example.common.constant.KeyType;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,6 +19,8 @@ public class SelectRolePanel extends JPanel {
     private CardLayout cardLayout;                // 用于切换角色卡片
     private JPanel cardPanel;                     // 存放所有角色卡片的容器
     private final GameClientFrame frame;          // 主窗口引用
+    private JPanel topPanel;
+    private JButton exitBtn = createStyledButton("退出");
 
     private ArrayList<RoleInfo> roleInfos = new ArrayList<>(); // 保存所有角色信息
     private int currentIndex = 0;                 // 当前显示的角色索引
@@ -77,13 +79,12 @@ public class SelectRolePanel extends JPanel {
         rootPanel.setOpaque(false);
 
         // 顶部面板
-        JPanel topPanel = new JPanel();
+        topPanel = new JPanel();
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.X_AXIS));
         topPanel.setOpaque(false);
         topPanel.setPreferredSize(new Dimension(870, 70));
 
         // 添加“退出”按钮
-        JButton exitBtn = createStyledButton("退出");
         exitBtn.setMargin(new Insets(0, 0, 0, 0)); // 无边距
         exitBtn.setAlignmentX(Component.LEFT_ALIGNMENT); // 左对齐
         exitBtn.addActionListener(e -> frame.showPage(PageConstants.LOBBY));
@@ -143,7 +144,14 @@ public class SelectRolePanel extends JPanel {
         rootPanel.setMaximumSize(new Dimension(870, 540)); // ⚠ 尺寸必须一致！
         return rootPanel;
     }
+    // 提供接口，允许子类添加按钮
+    protected JPanel getTopPanel() {
+        return topPanel;
+    }
 
+    protected JButton getExitBtn() {
+        return exitBtn;
+    }
     private void switchToNextRole() {
         mainIndex = (mainIndex + 1) % mainRoles.length;
         switchToMainRole(mainRoles[mainIndex]);
@@ -157,6 +165,7 @@ public class SelectRolePanel extends JPanel {
     //切换角色
     private void switchToMainRole(String roleBaseName) {
         String roleName = determineRoleState(roleBaseName);
+        System.out.println("<UNK>" + roleName);
         switchToRole(roleName);
     }
 
@@ -173,9 +182,25 @@ public class SelectRolePanel extends JPanel {
         showCurrentRole();
     }
 
+    public String getSelectedRoleName() {
+        String roleBaseName;
+        if(selectedRoleName.isEmpty() || selectedRoleName.equals("") || selectedRoleName == null){
+          roleBaseName = "unselected";
+        }
+        roleBaseName = selectedRoleName.substring(0, selectedRoleName.length() - 1);
+        return roleBaseName;
+    }
     //确定角色状态
     private String determineRoleState(String roleBaseName) {
        //检查是否已经购买角色
+        System.out.println("传递到determineRoleState的basename： " + roleBaseName);
+        System.out.println("当前frame保存的user是否购买阿米娅：" + frame.getCurrentUser().getAmiya());
+        if(roleBaseName.equals("amiya") && frame.getCurrentUser().getAmiya()){
+            return "amiya0";
+        }
+        if(roleBaseName.equals("w") && frame.getCurrentUser().getW()){
+            return "w0";
+        }
         if(roleBaseName.equals("amiya") && !frame.getCurrentUser().getAmiya()){
             return "amiya2";
         }
@@ -279,23 +304,34 @@ public class SelectRolePanel extends JPanel {
         switchToRole(roleBaseName + "0");
     }
     private void purchaseRole(String roleBaseName) {
+        System.out.println("frame user money: " + frame.getCurrentUser().getMoney());
         if (frame.getCurrentUser().getMoney() >= 1000) {
-            purchase(roleBaseName);
             // 假设购买成功后服务器会通知客户端更新状态
             // 这里可以立即切换到未选中状态
             switchToRole(roleBaseName + "0");
+
+            if(roleBaseName.equals("amiya") && !frame.getCurrentUser().getAmiya()){
+                GameMessage msg = new GameMessage(MessageType.PURCHASE_AMIYA);
+                msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
+                msg.put(KeyType.MONEY, frame.getCurrentUser().getMoney());
+                msg.put(KeyType.PURCHASE_TYPE, roleBaseName);
+
+                SocketClient.sendMessage(msg);
+            }
+            if(roleBaseName.equals("w") && !frame.getCurrentUser().getW()){
+                GameMessage msg = new GameMessage(MessageType.PURCHASE_W);
+                msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
+                msg.put(KeyType.MONEY, frame.getCurrentUser().getMoney());
+                msg.put(KeyType.PURCHASE_TYPE, roleBaseName);
+
+                SocketClient.sendMessage(msg);
+            }
+
         } else {
             TipDialog.showMessage(frame, "余额不足！");
         }
     }
 
-    private void purchase(String name) {
-        GameMessage msg = new GameMessage(MessageType.PURCHASE);
-        msg.put(KeyType.PURCHASE_TYPE, name);
-        msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
-
-        SocketClient.sendMessage(msg);
-    }
     /**
      * 创建一个透明按钮，用于界面按钮统一样式
      */

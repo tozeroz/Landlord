@@ -2,7 +2,11 @@ package org.example.client.gui;
 
 import org.example.client.net.SocketClient;
 import org.example.client.manager.UIManager;
-import org.example.common.*;
+import org.example.common.constant.ColorType;
+import org.example.common.constant.KeyType;
+import org.example.common.constant.MessageType;
+import org.example.common.constant.PageConstants;
+import org.example.common.model.GameMessage;
 
 import javax.swing.*;
 import java.awt.*;

@@ -2,20 +2,24 @@ package org.example.client.gui;
 
 import org.example.client.net.ClientReceiverThread;
 import org.example.client.net.SocketClient;
-import org.example.common.GameMessage;
-import org.example.common.PageConstants;
+import org.example.common.model.GameMessage;
+import org.example.common.constant.PageConstants;
 import org.example.client.manager.UIManager;
-import org.example.server.model.User;
+import org.example.common.model.User;
 
 import javax.swing.*;
 import java.awt.*;
+import java.net.DatagramSocket;
 import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 
 public class GameClientFrame extends JFrame {
     private static GameClientFrame instance = null; //单例引用
     private CardLayout cardLayout = null;
     private JPanel mainPanel = null;
     private User currentUser = null;
+    private final Map<String, JPanel> pageMap = new HashMap<>();
 
     public GameClientFrame() {
         instance = this;
@@ -60,42 +64,28 @@ public class GameClientFrame extends JFrame {
         BackgroundPanel panel = new BackgroundPanel("/images/background1.jpg");
         panel.setLayout(null);
 
-        JButton loginBtn = createRoundedButton("登录");
+        JButton loginBtn = new RoundedButton("登录", 25);
         loginBtn.setBounds(270, 380, 120, 50);
+        loginBtn.setFont(new Font("微软雅黑", Font.BOLD, 22));
+        loginBtn.setBackground(new Color(0, 122, 204, 180));//带透明度的蓝色
         loginBtn.addActionListener(e -> showPage(PageConstants.LOGIN));
         panel.add(loginBtn);
 
-        JButton registerBtn = createRoundedButton("注册");
+        JButton registerBtn = new RoundedButton("注册", 25);
         registerBtn.setBounds(440, 380, 120, 50);
+        registerBtn.setFont(new Font("微软雅黑", Font.BOLD, 22));
+        registerBtn.setBackground(new Color(0, 122, 204, 180));//带透明度的蓝色
         registerBtn.addActionListener(e -> showPage(PageConstants.REGISTER));
         panel.add(registerBtn);
 
         return panel;
     }
 
-    public JButton createRoundedButton(String text){
-        JButton button = new JButton(text){
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();//绘制圆角矩形
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);//抗锯齿
-                g2.setColor(new Color(0, 122, 204, 180));//带透明度的蓝色
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 30, 30);
-                super.paintComponent(g2);
-                g2.dispose();
-            }
-        };
-        button.setFont(new Font("微软雅黑", Font.BOLD, 22));
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setContentAreaFilled(false);
-        button.setBorderPainted(false);
-        button.setOpaque(false);
-        return button;
-    }
 
     public void addPage(String pageName, JPanel panel){
+
         mainPanel.add(panel, pageName);
+        pageMap.put(pageName, panel);        // 同时存入 pageMap，供 getPage 使用
     }
 
     public void showPage(String pageName){
@@ -114,6 +104,29 @@ public class GameClientFrame extends JFrame {
             System.out.println("getCurrentUser"+this.currentUser.toString());
             return this.currentUser;
         }
+    }
+
+    public void refreshSelectRolePanel() {
+        // 重新创建 SelectRolePanel 并替换页面
+        SelectRolePanel newPanel = new SelectRolePanel(this);
+        addPage(PageConstants.SELECT_ROLE, newPanel);
+        showPage(PageConstants.SELECT_ROLE);
+    }
+
+    public JPanel getPage(String pageName) {
+        JPanel panel = pageMap.get(pageName);
+        if (panel == null) {
+            System.err.println("[警告] 页面未找到: " + pageName);
+        }
+        return pageMap.get(pageName);
+    }
+    //转发角色名
+    public String getSelectedRoleName() {
+        JPanel panel = pageMap.get(PageConstants.SELECT_ROLE2);
+        if (panel instanceof SelectRolePanel selectRolePanel) {
+            return selectRolePanel.getSelectedRoleName();
+        }
+        return null;
     }
 
     public static void main(String[] args) {
@@ -137,4 +150,5 @@ public class GameClientFrame extends JFrame {
             }
         });
     }
+
 }

@@ -1,6 +1,8 @@
 package org.example.server.dao;
 
-import org.example.server.model.User;
+import org.example.common.model.User;
+
+import java.sql.SQLException;
 
 public interface UserDAO {
 
@@ -15,4 +17,5 @@ public interface UserDAO {
     boolean purchase(String name, String username);
     boolean updateMoney(String username, int money);
     int getMoney(String username);
+    void updateMoneyAndFirstLogin(String username, int newMoney)throws SQLException;
 }

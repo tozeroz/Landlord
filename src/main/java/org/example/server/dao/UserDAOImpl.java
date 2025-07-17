@@ -1,6 +1,6 @@
 package org.example.server.dao;
 
-import org.example.server.model.User;
+import org.example.common.model.User;
 import org.example.util.DBUtil;
 
 import java.sql.*;
@@ -37,8 +37,8 @@ public class UserDAOImpl implements UserDAO{
     // 插入用户信息到数据库
     public boolean insertUser(User user) {
         String sql = "INSERT INTO users " +
-                "(user_id, username, password, email, online, total_score, win_count, money, create_time, amiya, w) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), false, false)";
+                "(user_id, username, password, email, online, total_score, win_count, money, create_time, amiya, w, first_login) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), false, false, true)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -131,6 +131,9 @@ public class UserDAOImpl implements UserDAO{
         u.setTotalScore(rs.getInt("total_score"));
         u.setWinCount(rs.getInt("win_count"));
         u.setMoney(rs.getInt("money"));
+        u.setFirstLogin(rs.getBoolean("first_login"));
+        u.setAmiya(rs.getBoolean("amiya"));
+        u.setW(rs.getBoolean("w"));
 
         Timestamp ts = rs.getTimestamp("create_time");
         LocalDateTime createTime = ts.toLocalDateTime();
@@ -156,11 +159,10 @@ public class UserDAOImpl implements UserDAO{
     }
     //查询用户当前金额
     public int getMoney(String username){
-        String sql = "SELECT money FROM users WHERE username - ?";
+        String sql = "SELECT money FROM users WHERE username = ?";
         try(Connection conn = DBUtil.getConnection();
             PreparedStatement ps = conn.prepareStatement(sql))
         {
-
             ps.setString(1, username);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
@@ -178,7 +180,7 @@ public class UserDAOImpl implements UserDAO{
             return false;
         }
 
-        String sql = "UPDATE users SET" + name + " = true WHERE username = ?";
+        String sql = "UPDATE users SET " + name + " = true WHERE username = ?";
 
         try(Connection conn = DBUtil.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql)){
@@ -192,6 +194,16 @@ public class UserDAOImpl implements UserDAO{
             System.err.println("购买角色时发生数据库错误: " + e.getMessage());
             e.printStackTrace();
             return false;
+        }
+    }
+
+    public void updateMoneyAndFirstLogin(String username, int newMoney)throws SQLException{
+        String sql = "UPDATE users SET money = ?, first_login = FALSE WHERE username = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, newMoney);
+            stmt.setString(2, username);
+            stmt.executeUpdate();
         }
     }
 }

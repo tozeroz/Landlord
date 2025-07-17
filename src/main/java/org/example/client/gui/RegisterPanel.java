@@ -1,9 +1,9 @@
 package org.example.client.gui;
 
 import org.example.client.net.SocketClient;
-import org.example.common.GameMessage;
-import org.example.common.MessageType;
-import org.example.common.PageConstants;
+import org.example.common.model.GameMessage;
+import org.example.common.constant.MessageType;
+import org.example.common.constant.PageConstants;
 
 import javax.swing.*;
 import java.awt.*;

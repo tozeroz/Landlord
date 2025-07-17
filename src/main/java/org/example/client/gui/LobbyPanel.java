@@ -2,15 +2,19 @@ package org.example.client.gui;
 
 import org.example.client.manager.UIManager;
 import org.example.client.net.SocketClient;
-import org.example.common.*;
-import org.example.server.model.User;
+import org.example.common.constant.ColorType;
+import org.example.common.constant.KeyType;
+import org.example.common.constant.MessageType;
+import org.example.common.constant.PageConstants;
+import org.example.common.model.GameMessage;
+import org.example.common.model.User;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class LobbyPanel extends BackgroundPanel{
     private final GameClientFrame frame;
-
+    JLabel moneyLabel = null;
     public LobbyPanel(GameClientFrame frame){
         super("/images/background3.jpg");
         this.frame = frame;
@@ -88,6 +92,24 @@ public class LobbyPanel extends BackgroundPanel{
         buttonGroupPanel.add(joinRoomBtn);
         buttonGroupPanel.add(Box.createVerticalGlue());
 
+        //创建房间按钮监听器
+        createRoomBtn.addActionListener(e->{
+            GameMessage msg = new GameMessage(MessageType.CREAT_ROOM);
+            msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
+
+            SocketClient.sendMessage(msg);
+
+        });
+
+        joinRoomBtn.addActionListener(e ->{
+            String roomId = InputDialog.showInputDialog(frame, "请输入房间号：", "加入房间");
+            if(roomId != null && !roomId.trim().isEmpty()){
+                GameMessage msg = new GameMessage(MessageType.JOIN_ROOM);
+                msg.put(KeyType.ROOM_ID, roomId.trim());
+                msg.put(KeyType.USERNAME, GameClientFrame.getInstance().getCurrentUser().getUsername());
+                SocketClient.sendMessage(msg); // 发送加入房间请求
+            }
+        });
         return buttonGroupPanel;
     }
 
@@ -152,7 +174,7 @@ public class LobbyPanel extends BackgroundPanel{
 
         JLabel usernameLabel = new JLabel("用户名: " + (user != null ? user.getUsername() : "未知"));
         JLabel useridLabel = new JLabel("ID: " + (user != null ? user.getUserId() : "未知"));
-        JLabel moneyLabel = new JLabel("金币: " + (user != null ? user.getMoney() : 0));
+        moneyLabel = new JLabel("金币: " + (user != null ? user.getMoney() : 0));
         JLabel totalScoreLabel = new JLabel("总分: " + (user != null ? user.getTotalScore() : 0));
 
         // 设置字体和颜色
@@ -178,5 +200,14 @@ public class LobbyPanel extends BackgroundPanel{
         labelGroupPanel.setOpaque(true);
         labelGroupPanel.setBackground(ColorType.bk1);
         return labelGroupPanel;
+    }
+
+    public void refreshMoneyDisplay() {
+        // 获取当前用户
+        User currentUser = GameClientFrame.getInstance().getCurrentUser();
+
+        // 假设你有一个显示金币的JLabel
+        moneyLabel.setText("金币: " + currentUser.getMoney());
+
     }
 }

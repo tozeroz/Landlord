@@ -1,7 +1,7 @@
 package org.example.client.manager;
 
 import org.example.client.gui.*;
-import org.example.common.PageConstants;
+import org.example.common.constant.PageConstants;
 
 public class UIManager {
     private static UIManager instance;
@@ -10,7 +10,7 @@ public class UIManager {
     private LoginPanel loginPanel;
     private RegisterPanel registerPanel;
     private ChangePasswordPanel changePasswordPanel;
-    private LobbyPanel lobbyPanel = new LobbyPanel(frame);
+//    private final Map<String, JPanel> pageMap = new HashMap<>();
 
     private UIManager() {}
 
