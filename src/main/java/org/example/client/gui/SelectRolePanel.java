@@ -13,6 +13,8 @@ import java.awt.*;
 import java.net.URL;
 import java.util.ArrayList;
 
+import static org.example.client.util.MusicManager.playButtonSound;
+
 
 public class SelectRolePanel extends JPanel {
 
@@ -87,7 +89,10 @@ public class SelectRolePanel extends JPanel {
         // 添加“退出”按钮
         exitBtn.setMargin(new Insets(0, 0, 0, 0)); // 无边距
         exitBtn.setAlignmentX(Component.LEFT_ALIGNMENT); // 左对齐
-        exitBtn.addActionListener(e -> frame.showPage(PageConstants.LOBBY));
+        exitBtn.addActionListener(e -> {
+            playButtonSound();
+            frame.showPage(PageConstants.LOBBY);
+        });
 
         topPanel.add(Box.createHorizontalStrut(5)); // 左边一点点间距（可选）
         topPanel.add(exitBtn);
@@ -103,11 +108,13 @@ public class SelectRolePanel extends JPanel {
 
         JButton leftBtn = createStyledButton("<");
         leftBtn.addActionListener(e -> {
+            playButtonSound();
             switchToPreviousRole();
         });
 
         JButton rightBtn = createStyledButton(">");
         rightBtn.addActionListener(e -> {
+            playButtonSound();
             switchToNextRole();
         });
 
@@ -126,6 +133,7 @@ public class SelectRolePanel extends JPanel {
 
         actionButton = createStyledButton("选择");
         actionButton.addActionListener(e -> {
+            playButtonSound();
             handleActionButtonClick();
         });
 

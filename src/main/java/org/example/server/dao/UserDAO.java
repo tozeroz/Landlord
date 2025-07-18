@@ -3,6 +3,7 @@ package org.example.server.dao;
 import org.example.common.model.User;
 
 import java.sql.SQLException;
+import java.util.List;
 
 public interface UserDAO {
 
@@ -18,4 +19,10 @@ public interface UserDAO {
     boolean updateMoney(String username, int money);
     int getMoney(String username);
     void updateMoneyAndFirstLogin(String username, int newMoney)throws SQLException;
+
+    void updateMoneyAndStats(String username, int moneyChange, boolean isWin);
+    void updateMoneyAndWins(String username, int deltaMoney, int winIncrement);
+
+    List<User> getUsersOrderByCoin(int limit);
+    List<User> getUsersOrderByWinCount(int limit);
 }

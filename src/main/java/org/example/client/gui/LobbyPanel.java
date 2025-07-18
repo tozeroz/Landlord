@@ -12,6 +12,8 @@ import org.example.common.model.User;
 import javax.swing.*;
 import java.awt.*;
 
+import static org.example.client.util.MusicManager.playButtonSound;
+
 public class LobbyPanel extends BackgroundPanel{
     private final GameClientFrame frame;
     JLabel moneyLabel = null;
@@ -94,6 +96,7 @@ public class LobbyPanel extends BackgroundPanel{
 
         //创建房间按钮监听器
         createRoomBtn.addActionListener(e->{
+            playButtonSound();
             GameMessage msg = new GameMessage(MessageType.CREAT_ROOM);
             msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
 
@@ -102,6 +105,7 @@ public class LobbyPanel extends BackgroundPanel{
         });
 
         joinRoomBtn.addActionListener(e ->{
+            playButtonSound();
             String roomId = InputDialog.showInputDialog(frame, "请输入房间号：", "加入房间");
             if(roomId != null && !roomId.trim().isEmpty()){
                 GameMessage msg = new GameMessage(MessageType.JOIN_ROOM);
@@ -140,6 +144,7 @@ public class LobbyPanel extends BackgroundPanel{
 
         //退出按钮绑定
         backBtn.addActionListener(e->{
+            playButtonSound();
             GameMessage msg = new GameMessage(MessageType.BACKUP);
             msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
 
@@ -148,9 +153,22 @@ public class LobbyPanel extends BackgroundPanel{
 
         //角色按钮绑定
         characterBtn.addActionListener(e->{
+            playButtonSound();
             SelectRolePanel selectRolePanel = new SelectRolePanel(frame);
             GameClientFrame.getInstance().addPage(PageConstants.SELECT_ROLE, selectRolePanel );
             UIManager.getInstance().showPage(PageConstants.SELECT_ROLE);
+        });
+
+        rankingBtn.addActionListener(e -> {
+            playButtonSound();
+            RankingPanel rankingPanel = new RankingPanel(frame); // 创建排行榜页面
+            GameClientFrame.getInstance().addPage(PageConstants.RANKING, rankingPanel);
+            UIManager.getInstance().showPage(PageConstants.RANKING);
+
+            // 向服务端请求排行榜数据
+            GameMessage msg = new GameMessage(MessageType.REQUEST_RANKING);
+            msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
+            SocketClient.sendMessage(msg);
         });
 
         return buttonGroupPanel1;

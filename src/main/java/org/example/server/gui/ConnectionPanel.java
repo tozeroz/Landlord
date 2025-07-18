@@ -53,7 +53,7 @@ public class ConnectionPanel extends JPanel {
 
     private void refreshTable(){
         java.util.List<OnlineUser> users = OnlineUserManager.getUsers();//获取在线用户列表
-        System.out.println("当前在线人数：" + users.size());
+        //System.out.println("当前在线人数：" + users.size());
 
 
         tableModel.setRowCount(0);//清空表格(删除所有行)避免重复添加

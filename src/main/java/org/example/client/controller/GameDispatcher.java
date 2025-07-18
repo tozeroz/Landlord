@@ -12,16 +12,19 @@ import org.example.common.model.User;
 import java.util.List;
 import java.util.Map;
 
+import static org.example.client.util.MusicManager.*;
+
 //客户端消息分发中心
 public class GameDispatcher {
     private static final GameDispatcher instance = new GameDispatcher();
 
-    public static GameDispatcher getInstance(){
+    public static GameDispatcher getInstance() {
         return instance;
     }
+
     private GamePanel gamePanel;
 
-    public void dispatch(GameMessage response){
+    public void dispatch(GameMessage response) {
         String type = response.getType();
 
         switch (type) {
@@ -52,6 +55,7 @@ public class GameDispatcher {
                     GameClientFrame.getInstance().addPage(PageConstants.LOBBY, lobbyPanel);
 
                     // 切换页面
+                    playWelcomeSound();
                     UIManager.getInstance().clearLoginFields();
                     UIManager.getInstance().showPage(PageConstants.LOBBY);
                 }
@@ -103,7 +107,7 @@ public class GameDispatcher {
                     //更新当前用户信息
                     User user = GameClientFrame.getInstance().getCurrentUser();
                     String userId = user.getUserId();
-                    String username= user.getUsername();
+                    String username = user.getUsername();
                     String password = user.getPassword();
                     String email = user.getEmail();
                     int money = user.getMoney();
@@ -113,10 +117,10 @@ public class GameDispatcher {
                     boolean amiya = user.getAmiya();
                     boolean w = user.getW();
                     boolean first_login = user.isFirstLogin();
-                    User currentUser = new User(userId, username, password, email, money ,totalScore, winCount, online, response.getBoolean(KeyType.AMIYA), w, first_login);
+                    User currentUser = new User(userId, username, password, email, money, totalScore, winCount, online, response.getBoolean(KeyType.AMIYA), w, first_login);
                     GameClientFrame.getInstance().setCurrentUser(currentUser);
 
-                    System.out.println("currentUser:"+ money + "AMIYA:"+ response.getBoolean(KeyType.AMIYA));
+                    System.out.println("currentUser:" + money + "AMIYA:" + response.getBoolean(KeyType.AMIYA));
 
                     // 提示 + 刷新角色面板
                     TipDialog.showMessage(GameClientFrame.getInstance(), message);
@@ -134,7 +138,7 @@ public class GameDispatcher {
                     //更新当前用户信息
                     User user = GameClientFrame.getInstance().getCurrentUser();
                     String userId = user.getUserId();
-                    String username= user.getUsername();
+                    String username = user.getUsername();
                     String password = user.getPassword();
                     String email = user.getEmail();
                     int money = user.getMoney();
@@ -144,7 +148,7 @@ public class GameDispatcher {
                     boolean amiya = user.getAmiya();
                     boolean w = user.getW();
                     boolean first_login = user.isFirstLogin();
-                    User currentUser = new User(userId, username, password, email, money ,totalScore, winCount, online, amiya, response.getBoolean(KeyType.W), first_login);
+                    User currentUser = new User(userId, username, password, email, money, totalScore, winCount, online, amiya, response.getBoolean(KeyType.W), first_login);
                     GameClientFrame.getInstance().setCurrentUser(currentUser);
 
                     // 提示 + 刷新角色面板
@@ -159,20 +163,21 @@ public class GameDispatcher {
                 String status = response.getString(KeyType.STATUS);
                 String message = response.getString(KeyType.PANELMESSAGE);
 
-                if(status.equals("ERROR")){
+                if (status.equals("ERROR")) {
                     TipDialog.showMessage(GameClientFrame.getInstance(), message);
                 }
             }
 
             case MessageType.ROOM_CREATED -> {
                 String roomId = response.getString(KeyType.ROOM_ID);
-                List<Map<String,Object>> players = response.getMapList(KeyType.PLAYERS);
+                List<Map<String, Object>> players = response.getMapList(KeyType.PLAYERS);
 
                 RoomPanel roomPanel = new RoomPanel(GameClientFrame.getInstance(), roomId);
                 roomPanel.updatePlayerList(players);
 
                 GameClientFrame.getInstance().addPage(PageConstants.ROOM, roomPanel);
                 GameClientFrame.getInstance().showPage(PageConstants.ROOM);
+                playWaitingSound();
             }
 
             case MessageType.JOIN_ROOM_RESULT -> {
@@ -181,12 +186,13 @@ public class GameDispatcher {
 
                 if ("SUCCESS".equals(status)) {
                     String roomId = response.getString(KeyType.ROOM_ID);
-                    List<Map<String,Object>> playerList = response.getMapList(KeyType.PLAYERS);
+                    List<Map<String, Object>> playerList = response.getMapList(KeyType.PLAYERS);
 
                     RoomPanel roomPanel = new RoomPanel(GameClientFrame.getInstance(), roomId);
                     roomPanel.updatePlayerList(playerList);
                     GameClientFrame.getInstance().addPage(PageConstants.ROOM, roomPanel);
                     GameClientFrame.getInstance().showPage(PageConstants.ROOM);
+                    playWaitingSound();
                 }
 
                 TipDialog.showMessage(GameClientFrame.getInstance(), message);
@@ -195,7 +201,7 @@ public class GameDispatcher {
                 String status = response.getString(KeyType.STATUS);
                 String message = response.getString(KeyType.PANELMESSAGE);
 
-                TipDialog.showMessage(GameClientFrame.getInstance(),message);
+                TipDialog.showMessage(GameClientFrame.getInstance(), message);
                 UIManager.getInstance().showPage(PageConstants.LOBBY);
             }
 
@@ -256,6 +262,7 @@ public class GameDispatcher {
                 gamePanel.setHandCards(handcards);
                 GameClientFrame.getInstance().addPage(PageConstants.GAME, gamePanel);
                 GameClientFrame.getInstance().showPage(PageConstants.GAME);
+                playGameSound();
             }
             //处理抢地主
             case MessageType.CALL_LANDLORD -> {
@@ -263,7 +270,7 @@ public class GameDispatcher {
                 gamePanel.updateLandlordStatus(currentPlayer);
 
                 //如果是当前玩家，显示按钮
-                if(currentPlayer.equals(GameClientFrame.getInstance().getCurrentUser().getUsername())) {
+                if (currentPlayer.equals(GameClientFrame.getInstance().getCurrentUser().getUsername())) {
                     gamePanel.showLandlordButtons(true);
                 }
             }
@@ -278,17 +285,20 @@ public class GameDispatcher {
                 String landlord = response.getString(KeyType.LANDLORD);
                 List<PokerCard> bottomCards = response.getHandCardsList(KeyType.BOTTOM_CARD);
 
-                //如果是地主，就添加底牌
-                if(landlord.equals(GameClientFrame.getInstance().getCurrentUser().getUsername())) {
+                //如果是地主，就添加底牌,显示出牌按钮
+                if (landlord.equals(GameClientFrame.getInstance().getCurrentUser().getUsername())) {
                     gamePanel.addBottomCards(bottomCards);
+                    gamePanel.showPlayButtons(true);
                 }
 
                 gamePanel.setStatusLabel(landlord + " 成为地主!");
                 gamePanel.showLandlordButtons(false);
                 gamePanel.showLandlord(landlord);
                 gamePanel.showBottomCards(bottomCards);
+                gamePanel.updatePlayerCardCount(landlord, 20);
                 //gamePanel.showBottomCardPanel(landLord, bottomCards);
             }
+
             case MessageType.PLAY_CARDS_BROADCAST -> {
                 String player = response.getString(KeyType.USERNAME);
                 List<PokerCard> cards = response.getHandCardsList(KeyType.SELECTED_CARD);
@@ -302,6 +312,8 @@ public class GameDispatcher {
                     // 更新牌数
                     int newCount = gamePanel.findPlayerHandCount(player) - cards.size();
                     gamePanel.updatePlayerCardCount(player, newCount);
+                    gamePanel.removeSelectedCards(cards, player);
+                    System.out.println("在客户端MessageType.PLAY_CARDS_BROADCAST 更新牌数之后：player: " + player + " cards: " + cards + " remove");
 
                     // 更新游戏状态
                     gamePanel.updateLastPlayedCards(cards, player, isNewRound);
@@ -317,10 +329,74 @@ public class GameDispatcher {
                 }
             }
 
+            case MessageType.PASS_RESULT -> {
+                String player = response.getString(KeyType.USERNAME); // Pass 的玩家
+                String nextPlayer = response.getString(KeyType.NEXT_PLAYER);
+                boolean isNewRound = response.getBoolean(KeyType.IS_NEW_ROUND);
+
+                if (gamePanel != null) {
+                    //不调用 showPlayedCards（因为没出牌）
+                    gamePanel.setStatusLabel("玩家" + nextPlayer + "选择不出牌"); // 你可以添加一个方法来显示“玩家选择了不出”
+
+                    if (isNewRound) {
+                        //新回合开始，center区域应被清空
+                       // gamePanel.showPlayedCards(player, cards);
+                        gamePanel.setStatusLabel("新一轮开始，轮到 " + nextPlayer + " 出牌");
+                    } else {
+                        gamePanel.setStatusLabel(player + " 选择了不出，轮到 " + nextPlayer);
+                    }
+
+                    gamePanel.showPlayButtons(nextPlayer.equals(GameClientFrame.getInstance().getCurrentUser().getUsername()));
+                }
+            }
+            case MessageType.GAME_OVER -> {
+                handleGameOver(response);
+                GameClientFrame.getInstance().showPage(PageConstants.LOBBY);
+                break;
+            }
+
+            case MessageType.RANKING_RESULT -> {
+                List<User> coinList = response.getObjectList("RANK_COIN_LIST", User.class);
+                List<User> winList = response.getObjectList("RANK_WIN_LIST", User.class);
+
+                RankingPanel panel = (RankingPanel) GameClientFrame.getInstance().getPage(PageConstants.RANKING);
+                panel.updateCoinRanking(coinList);
+                panel.updateWinRanking(winList);
+            }
             default -> {
                 // 其他消息类型处理
             }
         }
     }
 
+    private void handleGameOver(GameMessage msg) {
+        String winner = msg.getString(KeyType.WINNER);
+        String landlord = msg.getString(KeyType.LANDLORD);
+        String myName = GameClientFrame.getInstance().getCurrentUser().getUsername();
+
+        boolean isWinner = myName.equals(winner);
+        boolean isLandlord = myName.equals(landlord);
+        String myRole = msg.getString("ROLE_" + myName);
+
+        int baseAmount = isLandlord ? 1000 : 500;
+        int delta = isWinner ? baseAmount : -baseAmount;
+        if ("w".equals(myRole) && isWinner) {
+            delta *= 2;
+        }
+
+        StringBuilder message = new StringBuilder();
+        if (isWinner) {
+            message.append(" 胜利！\n你赢了").append(delta).append("金币！");
+            if ("w".equals(myRole)) {
+                message.append("\n由于您选择的角色为 w，金币翻倍！");
+            }
+        } else {
+            message.append(" 失败…\n你输掉了").append(-delta).append("金币…");
+            if("amiya".equals(myRole)) {
+                message.append("\n由于您选择的角色为 amiya，将不输掉金币！");
+            }
+
+        }
+        TipDialog.showMessage(GameClientFrame.getInstance(), message.toString());
+    }
 }

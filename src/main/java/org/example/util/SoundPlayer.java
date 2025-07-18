@@ -19,14 +19,22 @@ public class SoundPlayer {
 
     //播放按钮音效
     public static void playButtonSound(){
-        play("src/resource/button.wav");
+        play("/music/button.wav");
     }
 
     public static void playWelcomeSound(){
-        play("src/resource/welcome.wav");
+        play("/music/welcome1.wav");
     }
 
-    public static void playFirstSound(){
-        play("src/resource/first.wav");
+    public static void playWaitingSound(){
+        play("/music/waiting1.wav");
     }
+
+    public static void playGameSound(){
+        play("/music/game.wav");
+    }
+    public static void loseGameSound(){
+        play("/music/lose.wav");
+    }
+
 }

@@ -1,6 +1,11 @@
 package org.example.common.model;
 
+import com.google.gson.annotations.Expose;
+
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import com.google.gson.annotations.Expose;
+import com.google.gson.annotations.SerializedName;
 
 public class User {
     private String userId;
@@ -8,7 +13,9 @@ public class User {
     private String password;
     private String email;
     private int money;
-    private LocalDateTime create_time;
+
+//    @Expose(serialize = false, deserialize = false)
+//    private LocalDateTime create_time;
     private int total_score;
     private int win_count;
     private boolean online;
@@ -36,7 +43,7 @@ public class User {
         this.total_score = 0;
         this.win_count = 0;
         this.online = false;
-        this.create_time = LocalDateTime.now();
+        //this.create_time = LocalDateTime.now();
         this.amiya = false;
         this.w = false;
         this.first_login = true;
@@ -50,7 +57,7 @@ public class User {
         this.total_score = total_score;
         this.win_count = win_count;
         this.online = online;
-        this.create_time = LocalDateTime.now();
+       // this.create_time = LocalDateTime.now();
         this.amiya = amiya;
         this.w = w;
         this.first_login = first_login;
@@ -83,10 +90,9 @@ public class User {
     public void setWinCount(int win_count){
         this.win_count = win_count;
     }
-    public void setCreateTime(
-            LocalDateTime create_time){
-        this.create_time = create_time;
-    }
+//    public void setCreateTime(LocalDateTime create_time){
+//        this.create_time = create_time;
+//    }
     public void setAmiya(boolean amiya){
         this.amiya = amiya;
     }
@@ -134,7 +140,7 @@ public class User {
                 ", username='" + username + '\'' +
                 ", password='" + password + '\'' +
                 ", money=" + money +
-                ", create_time=" + create_time +
+//                ", create_time=" + create_time +
                 ", total_score=" + total_score +
                 ", win_count=" + win_count +
                 ", online=" + online +
@@ -150,4 +156,10 @@ public class User {
     public void setFirstLogin(boolean b) {
         first_login = b;
     }
+
+//    // 返回创建时间
+//    public String getCreateTime() {
+//        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+//        return create_time.format(formatter);
+//    }
 }

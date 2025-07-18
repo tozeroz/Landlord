@@ -57,4 +57,7 @@ public class MessageType {
     public static final String WAIT_FOR_LANDLORD = "WAIT_FOR_LANDLORD";
     public static final String CHOOSE_LANDLORD = "CHOOSE_LANDLORD";
     public static final String PLAY_CARDS_BROADCAST = "PLAY_CARDS_BROADCAST";
+    public static final String PASS_RESULT = "PASS_RESULT";
+    public static final String REQUEST_RANKING = "REQUEST_RANKING";
+    public static final String RANKING_RESULT = "RANKING_RESULT";
 }

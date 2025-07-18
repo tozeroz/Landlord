@@ -19,6 +19,8 @@ import java.net.URL;
 import java.util.*;
 import java.util.List;
 
+import static org.example.client.util.MusicManager.playButtonSound;
+
 public class GamePanel extends BackgroundPanel{
     private final GameClientFrame frame;
 
@@ -112,7 +114,7 @@ public class GamePanel extends BackgroundPanel{
         //初始化出牌区域
         centerPlayArea = new JPanel();
         centerPlayArea.setOpaque(false);
-        centerPlayArea.setBounds(300, 250, 600, 100); // 根据背景调整位置
+        centerPlayArea.setBounds(320, 120, 600, 100); // 根据背景调整位置
         centerPlayArea.setLayout(null);
         add(centerPlayArea);
 
@@ -147,12 +149,20 @@ public class GamePanel extends BackgroundPanel{
         add(passGrabButton);
 
         // 添加按钮事件
-        grabButton.addActionListener(e -> sendLandlordChoice(true));
-        passGrabButton.addActionListener(e -> sendLandlordChoice(false));
+        grabButton.addActionListener(e -> {
+            playButtonSound();
+            sendLandlordChoice(true);
+        });
+        passGrabButton.addActionListener(e -> {
+            playButtonSound();
+            sendLandlordChoice(false);
+        });
         playButton.addActionListener(e-> {
+            playButtonSound();
             sendCardsChoice(true);
         });
         passButton.addActionListener(e -> {
+            playButtonSound();
             sendCardsChoice(false);
         });
 
@@ -236,6 +246,7 @@ public class GamePanel extends BackgroundPanel{
             List<PokerCard> selected = getSelectedCards(); // 使用已实现的方法
 
             //判断是否能出牌，ui先不刷新，只初步判断是否合法
+            System.out.println("用户尝试出牌：" + frame.getCurrentUser().getUsername() + selected);
             if(playController.tryPlayCards(getSelfName(), selected)){
                 // 发送出牌消息
                 GameMessage msg = new GameMessage(MessageType.PLAY_CARDS);
@@ -248,14 +259,18 @@ public class GamePanel extends BackgroundPanel{
                 lastPlayedCards = selected;
                 isNewRound = false;
             }
-
         } else {
             // 发送不出消息
             GameMessage msg = new GameMessage(MessageType.PASS);
             msg.put(KeyType.ROOM_ID, roomId);
+            msg.put(KeyType.LAST_CARDS, lastPlayedCards);//上一个玩家出的牌
+            msg.put(KeyType.LAST_USER, lastPlayerName);//上一个玩家名
             msg.put(KeyType.USERNAME, frame.getCurrentUser().getUsername());
             SocketClient.sendMessage(msg);
-            isNewRound = true;
+
+            // 本地状态更新
+            isNewRound = false; // 等待服务器确认是否进入新回合
+            showPlayButtons(false); // 隐藏按钮
         }
     }
 
@@ -307,10 +322,21 @@ public class GamePanel extends BackgroundPanel{
         // 添加底牌到手牌
         handCards.addAll(bottomCards);
         String selfName = frame.getCurrentUser().getUsername();
+        renderHandCards();
 
         // 更新牌数
         int newCount = playerCardCount.getOrDefault(selfName, 0) + bottomCards.size();
         updatePlayerCardCount(selfName, newCount);
+    }
+    public void removeSelectedCards(List<PokerCard> selectedCards, String username) {
+        handCards.removeAll(selectedCards);
+        System.out.println(username +": removeSelectedCards: " + selectedCards + " removecards数量：" + selectedCards.size());
+        System.out.println("remove之后手牌：" + handCards + " handCards数量: " + handCards.size());
+//        // 更新牌数
+//        int newCount = playerCardCount.getOrDefault(username, 0) - selectedCards.size();
+//        updatePlayerCardCount(username, newCount);
+
+        renderHandCards();
     }
 
     public void showLandlord(String name) {
@@ -341,7 +367,7 @@ public class GamePanel extends BackgroundPanel{
         int cardWidth = 60;
         int overlap = 20;
 
-        for (int i = 0; i < cards.size(); i++) {
+        for (int i = cards.size() - 1; i >= 0; i--) {
             PokerCard card = cards.get(i);
             ImageIcon icon = new ImageIcon(getClass().getResource(card.getImagePath()));
             Image scaled = icon.getImage().getScaledInstance(cardWidth, 80, Image.SCALE_SMOOTH);
@@ -498,8 +524,10 @@ public class GamePanel extends BackgroundPanel{
             if (info == null) continue;
 
             String role = (String) info.get(KeyType.ROLENAME);
-            int money = (Integer) info.get(KeyType.MONEY);
-            int count = (Integer) info.get(KeyType.HAND_COUNT);
+            try {
+                int money = ((Number) info.get(KeyType.MONEY)).intValue();
+                int count = ((Number) info.get(KeyType.HAND_COUNT)).intValue();
+
 
             playerCardCount.put(name, count); // 记录每个人的初始牌数
 
@@ -510,6 +538,10 @@ public class GamePanel extends BackgroundPanel{
 
             // 保存牌数标签的引用
             playerCountLabels.put(name, countLabel);
+                } catch (ClassCastException e) {
+                    System.err.println("字段类型错误 -> " + info);
+                    throw e;
+            }
         }
     }
 
@@ -548,13 +580,10 @@ public class GamePanel extends BackgroundPanel{
             playerCountLabels.get(playerName).setText("剩余牌数: " + count);
         }
 
-        // 如果是自己，还需要更新手牌显示
-        if (playerName.equals(frame.getCurrentUser().getUsername())) {
-            renderHandCards();
-        }
     }
 
     public void updateLastPlayedCards(List<PokerCard> cards, String player, boolean isNewRound) {
+        System.out.println("上一轮：用户：" + player + "出的牌：" + cards.toString() + "isNewRound" + isNewRound);
         this.lastPlayedCards = cards;
         this.lastPlayerName = player;
         this.isNewRound = isNewRound;
@@ -563,14 +592,29 @@ public class GamePanel extends BackgroundPanel{
     public List<PokerCard>  getLastPlayedCards() {
         return lastPlayedCards;
     }
-
+    public void setLastPlayedCards(List<PokerCard> lastPlayedCards) {
+        this.lastPlayedCards = lastPlayedCards;
+    }
     public String getLastPlayerName(){
         return lastPlayerName;
     }
+    public void setLastPlayerName(String playerName){
+        this.lastPlayerName = playerName;
+    }
+
     public boolean isNewRound() {
         return isNewRound;
     }
 
+
+    public void clearLastPlayedCards() {
+        centerPlayArea.removeAll();
+        centerPlayArea.revalidate();
+        centerPlayArea.repaint();
+
+        lastPlayedCards = new ArrayList<>();
+        lastPlayerName = null;
+    }
 
 }
 

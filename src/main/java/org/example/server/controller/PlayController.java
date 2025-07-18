@@ -30,8 +30,9 @@ public class PlayController {
 
         // 判断牌型是否合法
         CardType currentType = CardTypeEvaluator.evaluate(selectedCards);
+        System.out.println("判断牌型为：" + currentType);
         if (currentType == CardType.INVALID) {
-            gamePanel.setStatusLabel("不符合任何合法牌型！");
+            gamePanel.setStatusLabel("出牌类型不合理，请重试！");
             return false;
         }
 
@@ -40,7 +41,7 @@ public class PlayController {
         boolean isNewRound = gamePanel.isNewRound();
 
         // 如果不是自己主导的新一轮，需要能大过上一轮
-        if (!player.equals(lastPlayer)) {
+        if (lastPlayer != null && !lastPlayer.isEmpty() && !player.equals(lastPlayer) && !isNewRound) {
             if (!CardTypeEvaluator.canBeat(lastPlayedCards, selectedCards)) {
                 gamePanel.setStatusLabel("你的牌不够大！");
                 return false;
@@ -49,7 +50,6 @@ public class PlayController {
 
         //合法出牌
         gamePanel.updateLastPlayedCards(selectedCards, player, isNewRound);
-
 
         return true;
     }

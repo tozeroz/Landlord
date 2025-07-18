@@ -8,11 +8,9 @@ import javax.swing.*;
 public class ServerMain {
     public static void main(String[] args) {
         System.out.println("服务器正在启动...");
-        ServerSocketMain.start();
+        new Thread(() -> ServerSocketMain.start(), "Network-Thread").start();
+        System.out.println("网络线程已启动，准备打开 GUI...");
 
-        //启动GUI
-        SwingUtilities.invokeLater(() -> {
-            ServerMainFrame.start();
-        });
+        SwingUtilities.invokeLater(() -> ServerMainFrame.start());
     }
 }

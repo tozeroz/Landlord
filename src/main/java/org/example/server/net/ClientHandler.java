@@ -7,6 +7,7 @@ import org.example.common.model.GameMessage;
 import org.example.common.constant.KeyType;
 import org.example.common.constant.MessageType;
 import org.example.common.model.PokerCard;
+import org.example.common.model.User;
 import org.example.server.controller.GameService;
 import org.example.server.controller.OnlineUserManager;
 import org.example.server.controller.RoomService;
@@ -114,7 +115,7 @@ public class ClientHandler implements Runnable {
                 }
             }
 
-            case MessageType.REGISTER->{
+            case MessageType.REGISTER -> {
                 panelMessage = gameService.register(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD), request.getString(KeyType.EMAIL));
 
                 response = new GameMessage(MessageType.REGISTER_RESULT);
@@ -122,15 +123,18 @@ public class ClientHandler implements Runnable {
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
             }
 
-            case MessageType.BACKUP->{
+            case MessageType.BACKUP -> {
                 System.out.println(request);
                 panelMessage = gameService.back_up(request.getString(KeyType.USERNAME));
                 response = new GameMessage(MessageType.BACKUP_RESULT);
                 response.put(KeyType.STATUS, panelMessage.getStatus());
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
+
+                OnlineUserManager.removeUser(currentUsername);
+                SocketSender.getInstance().unregisterUser(currentUsername);
             }
 
-            case MessageType.SEND_EMAIL->{
+            case MessageType.SEND_EMAIL -> {
                 panelMessage = gameService.changePassword_sendEmail(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD));
 
                 response = new GameMessage(MessageType.SEND_EMAIL_RESULT);
@@ -138,28 +142,28 @@ public class ClientHandler implements Runnable {
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
             }
 
-            case MessageType.CHANGE_PASSWORD->{
+            case MessageType.CHANGE_PASSWORD -> {
                 panelMessage = gameService.resetPassword(request.getString(KeyType.USERNAME), request.getString(KeyType.PASSWORD), request.getString(KeyType.CODE));
                 response = new GameMessage(MessageType.CHANGE_PASSWORD_RESULT);
                 response.put(KeyType.STATUS, panelMessage.getStatus());
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
             }
 
-            case MessageType.PURCHASE_AMIYA->{
+            case MessageType.PURCHASE_AMIYA -> {
                 panelMessage = gameService.purchase(request.getString(KeyType.PURCHASE_TYPE), request.getString(KeyType.USERNAME));
                 response = new GameMessage(MessageType.PURCHASE_AMITA_RESULT);
                 response.put(KeyType.STATUS, panelMessage.getStatus());
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
-                if(panelMessage.getStatus().equals("SUCCESS")){
+                if (panelMessage.getStatus().equals("SUCCESS")) {
                     response.put(KeyType.AMIYA, true);
                 }
             }
-            case MessageType.PURCHASE_W->{
+            case MessageType.PURCHASE_W -> {
                 panelMessage = gameService.purchase(request.getString(KeyType.PURCHASE_TYPE), request.getString(KeyType.USERNAME));
                 response = new GameMessage(MessageType.PURCHASE_W_RESULT);
                 response.put(KeyType.STATUS, panelMessage.getStatus());
                 response.put(KeyType.PANELMESSAGE, panelMessage.getMessage());
-                if(panelMessage.getStatus().equals("SUCCESS")){
+                if (panelMessage.getStatus().equals("SUCCESS")) {
                     response.put(KeyType.W, true);
                 }
             }
@@ -225,7 +229,8 @@ public class ClientHandler implements Runnable {
                         GameMessage notifyMsg = new GameMessage(MessageType.ROOM_DISMISSED);
                         notifyMsg.put(KeyType.PANELMESSAGE, "房主已退出，房间已解散！");
                         SocketSender.getInstance().sendToUser(player.getUsername(), notifyMsg);
-                    } roomService.removeRoom(roomId);
+                    }
+                    roomService.removeRoom(roomId);
                 } else {
                     roomService.removePlayer(roomId, username);
 
@@ -289,8 +294,8 @@ public class ClientHandler implements Runnable {
                 roomService.setUserReady(roomId, username, role_name);
 
                 //如果所有人都准备好了
-                if(roomService.isAllReady(roomId)){
-                    System.out.println("所有人都准备好了"+ roomService.isAllReady(roomId));
+                if (roomService.isAllReady(roomId)) {
+                    System.out.println("所有人都准备好了" + roomService.isAllReady(roomId));
                     //发牌
                     Map<String, List<PokerCard>> playerCards = roomService.dealCards(roomId);
                     // 保存每个玩家手牌到 Room
@@ -347,9 +352,11 @@ public class ClientHandler implements Runnable {
                 boolean grab = request.getBoolean("grab");
 
                 Room room = roomService.getRoom(roomId);
+                room.resetPassCount(); // 重置PASS计数
+                room.setNewRound(true); // 设置为新回合
 
                 //处理选择
-                if(grab) {
+                if (grab) {
                     //确定地主
                     room.setLandlord(username);
 
@@ -358,10 +365,10 @@ public class ClientHandler implements Runnable {
                     List<PokerCard> landlordCards = room.getPlayerCards(username);
                     landlordCards.addAll(bottomCards);
                     // 重新排序地主牌
-                    Collections.sort(landlordCards, (c1, c2) ->{
+                    Collections.sort(landlordCards, (c1, c2) -> {
                         //点数排序
                         int rankCompare = Integer.compare(c1.getRank(), c2.getRank());
-                        if(rankCompare != 0){
+                        if (rankCompare != 0) {
                             return rankCompare;
                         }
 
@@ -410,44 +417,68 @@ public class ClientHandler implements Runnable {
 
                 // 获取房间和玩家
                 Room room = roomService.getRoom(roomId);
+                if (room == null) {
+                    GameMessage errorMsg = new GameMessage(MessageType.ERROR);
+                    errorMsg.put(KeyType.PANELMESSAGE, "房间不存在");
+                    socketSender.sendToUser(username, errorMsg);
+                    break;
+                }
                 Player player = room.getPlayer(username);
+                if (player == null) {
+                    GameMessage errorMsg = new GameMessage(MessageType.ERROR);
+                    errorMsg.put(KeyType.PANELMESSAGE, "玩家不存在");
+                    socketSender.sendToUser(username, errorMsg);
+                    break;
+                }
 
                 // 验证轮次
-                if (!room.getCurrentPlayer().equals(username)) {
+                if (room.getCurrentPlayer() != null && !room.getCurrentPlayer().isEmpty() && !room.getCurrentPlayer().equals(username)) {
                     GameMessage errorMsg = new GameMessage(MessageType.ERROR);
                     errorMsg.put(KeyType.PANELMESSAGE, "还没轮到你出牌");
                     socketSender.sendToUser(username, errorMsg);
-                    //return;
+                    break;
                 }
 
                 // 验证牌型
+                if (selected_cards == null || selected_cards.isEmpty()) {
+                    GameMessage errorMsg = new GameMessage(MessageType.ERROR);
+                    errorMsg.put(KeyType.PANELMESSAGE, "请选择要出的牌");
+                    socketSender.sendToUser(username, errorMsg);
+                    break;
+                }
+
                 CardType cardType = CardTypeEvaluator.evaluate(selected_cards);
                 if (cardType == CardType.INVALID) {
                     GameMessage errorMsg = new GameMessage(MessageType.ERROR);
                     errorMsg.put(KeyType.PANELMESSAGE, "牌型不合法");
                     socketSender.sendToUser(username, errorMsg);
-                    //return;
+                    break;
                 }
 
                 // 验证是否能压过上家
-                if (!room.isNewRound() && !room.getLastPlayedCards().isEmpty()) {
+                List<PokerCard> lastPlayed = room.getLastPlayedCards();
+                if (!room.isNewRound() && lastPlayed != null && !lastPlayed.isEmpty()) {
                     if (!CardTypeEvaluator.canBeat(room.getLastPlayedCards(), selected_cards)) {
                         GameMessage errorMsg = new GameMessage(MessageType.ERROR);
-                        errorMsg.put(KeyType.PANELMESSAGE, "牌太小，无法压过上家");
+                        errorMsg.put(KeyType.PANELMESSAGE, "牌太小！");
                         socketSender.sendToUser(username, errorMsg);
-                        //return;
+                        break;
                     }
                 }
 
                 //如果出牌合理，所有的人在前端在game panel的center play area都显示出的牌
-                //
+                // 从玩家手牌中移除已出的牌（服务端同步）
+                room.playCards(username, selected_cards);
                 // 更新游戏状态
                 room.setLastCardType(CardTypeEvaluator.evaluate(selected_cards));
                 room.setLastPlayedCards(selected_cards);
                 room.setLastPlayer(username);
                 room.setNewRound(false);
 
-                // 确定下一个玩家TODO 由下一个玩家出牌
+                // 重置PASS计数
+                room.resetPassCount();
+
+                // 确定下一个玩家
                 String nextPlayer = roomService.getNextPlayerUsername(room, username);
                 room.setCurrentPlayer(nextPlayer);
 
@@ -457,49 +488,110 @@ public class ClientHandler implements Runnable {
                 broadcastMsg.put(KeyType.SELECTED_CARD, selected_cards); // 出的哪些牌
                 broadcastMsg.put(KeyType.NEXT_PLAYER, nextPlayer);// 谁是下一个出牌的人
                 broadcastMsg.put(KeyType.IS_NEW_ROUND, false); // 因为有人出牌了
-                socketSender.broadcastToRoom(roomId, roomService,broadcastMsg);
+                socketSender.broadcastToRoom(roomId, roomService, broadcastMsg);
 
-//                // 检查游戏是否结束
-//                if (player.getHandCards().isEmpty()) {
-//                    handleGameOver(room, username);
-//                }
+                // 检查游戏是否结束
+                List<PokerCard> cards = room.getPlayerCards(username);
+                System.out.println(username + "还剩" + cards.size() + "张牌；" + cards);
+                if (cards.size() == 0) {
+                    GameMessage gameOverMsg = new GameMessage(MessageType.GAME_OVER);
+                    gameOverMsg.put(KeyType.WINNER, username);
+                    gameOverMsg.put(KeyType.ROOM_ID, roomId);
+                    gameOverMsg.put(KeyType.LANDLORD, room.getLandlordName());
+
+                    Map<String, String> roles = room.getPlayerRoles();
+                    for (Map.Entry<String, String> entry : roles.entrySet()) {
+                        gameOverMsg.put("ROLE_" + entry.getKey(), entry.getValue());
+                    }
+
+                    gameService.updateAfterGame(username, room);
+                    socketSender.broadcastToRoom(roomId, roomService, gameOverMsg);
+                }
+
+                    return null; // 结束当前处理流程
             }
-            default -> {
-                response = createErrorResponse("未知请求类型：" + type);
+                case MessageType.PASS -> {
+                    String roomId = request.getString(KeyType.ROOM_ID);
+                    String username = request.getString(KeyType.USERNAME);
+                    List<PokerCard> lastPlayed = request.getHandCardsList(KeyType.LAST_CARDS);
+                    String passUsername = request.getString(KeyType.LAST_USER);
+
+                    Room room = roomService.getRoom(roomId);
+                    if (room == null) break;
+
+                    // 更新PASS计数
+                    room.incrementPassCount();
+
+                    // 检查是否需要开始新回合
+                    boolean isNewRound = room.shouldStartNewRound();
+                    if (isNewRound) {
+                        room.resetPassCount(); // 重置计数器
+                        room.setNewRound(true);
+                        room.setLastPlayedCards(null); // 清空上一轮出的牌
+                    }
+
+                    // 轮到下一个人出牌
+                    String nextPlayer = roomService.getNextPlayerUsername(room, username);
+                    room.setCurrentPlayer(nextPlayer);
+
+                    // 通知所有房间内玩家
+                    GameMessage broadcastMsg = new GameMessage(MessageType.PASS_RESULT);
+                    broadcastMsg.put(KeyType.USERNAME, username);// 谁pass
+                    broadcastMsg.put(KeyType.NEXT_PLAYER, nextPlayer);// 谁是下一个出牌的人
+                    broadcastMsg.put(KeyType.IS_NEW_ROUND, isNewRound);
+                    socketSender.broadcastToRoom(roomId, roomService, broadcastMsg);
+                }
+
+            case MessageType.REQUEST_RANKING -> {
+                String username = request.getString(KeyType.USERNAME);
+
+                // 获取排行榜数据（调用 GameService）
+                List<User> coinList = gameService.getTopUsersByCoin(30); // 取前10名
+                List<User> winList = gameService.getTopUsersByWinCount(30);
+
+                // 返回结果
+                response = new GameMessage(MessageType.RANKING_RESULT);
+                response.put("RANK_COIN_LIST", coinList);
+                response.put("RANK_WIN_LIST", winList);
+                //sendMessage(response);
+            }
+
+                default -> {
+                    response = createErrorResponse("未知请求类型：" + type);
+                }
+            }
+
+            return response;
+        }
+
+        private GameMessage createErrorResponse (String errorMessage){
+            GameMessage response = new GameMessage(MessageType.ERROR);
+            response.put(KeyType.STATUS, "ERROR");
+            response.put(KeyType.PANELMESSAGE, errorMessage);
+            return response;
+        }
+        // 辅助方法：获取元素在数组中的索引
+        private int indexOf (String[]array, String value){
+            for (int i = 0; i < array.length; i++) {
+                if (array[i].equals(value)) return i;
+            }
+            return -1;
+        }
+
+        // 发送消息给客户端
+        public synchronized void send (GameMessage msg){
+            try {
+                String json = msg.toJson();
+                out.println(json);
+                out.flush();
+            } catch (Exception e) {
+                System.err.println("[ClientHandler] 发送消息异常: " + e.getMessage());
+                e.printStackTrace();
             }
         }
 
-        return response;
-    }
-
-    private GameMessage createErrorResponse(String errorMessage) {
-        GameMessage response = new GameMessage(MessageType.ERROR);
-        response.put(KeyType.STATUS, "ERROR");
-        response.put(KeyType.PANELMESSAGE, errorMessage);
-        return response;
-    }
-    // 辅助方法：获取元素在数组中的索引
-    private int indexOf(String[] array, String value) {
-        for (int i = 0; i < array.length; i++) {
-            if (array[i].equals(value)) return i;
-        }
-        return -1;
-    }
-
-    // 发送消息给客户端
-    public synchronized void send(GameMessage msg) {
-        try {
-            String json = msg.toJson();
-            out.println(json);
-            out.flush();
-        } catch (Exception e) {
-            System.err.println("[ClientHandler] 发送消息异常: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
-
-    //TODO 游戏结束
-    private void handleGameOver(Room room, String winner) {
+        //TODO 游戏结束
+        private void handleGameOver (Room room, String winner){
 //        // 计算积分
 //        Map<String, Integer> scores = roomService.calculateScores(room, winner);
 //
@@ -511,6 +603,6 @@ public class ClientHandler implements Runnable {
 //
 //        // 更新数据库
 //        roomService.updatePlayerScores(scores);
-    }
-
+//        }
+}
 }

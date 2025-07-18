@@ -50,7 +50,19 @@ public class SocketSender {
             System.err.println("找不到用户连接：" + username);
         }
     }
-
+    public void sendToOther(String roomId, String username1,String username2, RoomService roomService, GameMessage msg) {
+        if (username1 == null || username2 == null) {
+            System.err.println("[SocketSender] sendToUser 失败：用户名为 null！");
+            return;
+        }
+        Room room = roomService.getRoom(roomId);
+        if (room == null) return;
+        for (Player p : room.getPlayers()) {
+            if (!p.getUsername().equals(username1) && !p.getUsername().equals(username2)) {
+                sendToUser(p.getUsername(), msg);
+            }
+        }
+    }
     // 房间内广播消息给所有玩家
     public void broadcastToRoom(String roomId, RoomService roomService, GameMessage msg) {
         Room room = roomService.getRoom(roomId);

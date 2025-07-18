@@ -10,4 +10,5 @@ public class PageConstants {
     public static final String SELECT_ROLE = "select_role";
     public static final String SELECT_ROLE2 = "select_role2";
     public static final String GAME = "game";
+    public static final String RANKING = "ranking";
 }

@@ -31,4 +31,7 @@ public class KeyType {
     public static final String SELECTED_CARD = "selected_card";
     public static final String NEXT_PLAYER = "next_player";
     public static final String IS_NEW_ROUND = "is_new_round";
+    public static final String LAST_CARDS = "last_cards";
+    public static final String LAST_USER = "last_user";
+    public static final String WINNER = "winner";
 }

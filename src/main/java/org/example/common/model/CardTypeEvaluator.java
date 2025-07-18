@@ -161,6 +161,7 @@ public class CardTypeEvaluator {
         CardType type1 = evaluate(last);
         CardType type2 = evaluate(current);
 
+        if(type1 == CardType.INVALID || type2 == CardType.INVALID) return false;
         // 王炸最大
         if (type2 == CardType.JOKER_BOMB) return true;
         if (type1 == CardType.JOKER_BOMB) return false;
@@ -179,9 +180,38 @@ public class CardTypeEvaluator {
     }
 
     private static int getMainRank(List<PokerCard> cards, CardType type) {
-        // 通常是第一张牌的点数（已排序）
-        cards.sort(Comparator.comparingInt(PokerCard::getRank));
-        return cards.get(cards.size() - 1).getRank();
+        Map<Integer, Long> rankCounts = countRanks(cards);
+
+        switch (type) {
+            case SINGLE:
+            case PAIR:
+            case STRAIGHT:
+            case DOUBLE_SEQUENCE:
+            case JOKER_BOMB:
+                // 最后一张牌点数最大（已排序）
+                return cards.get(cards.size() - 1).getRank();
+
+            case TRIPLE_WITH_SINGLE:
+            case TRIPLE_WITH_PAIR:
+            case TRIPLE_SEQUENCE:
+                // 找出出现次数为3的牌的点数中最大的
+                return rankCounts.entrySet().stream()
+                        .filter(entry -> entry.getValue() == 3) // 只要“出现 3 次”的条目
+                        .map(Map.Entry::getKey) // 取出它们的点数 key
+                        .max(Integer::compareTo)// 在 key 里找最大值
+                        .orElse(0);// 如果找不到（理论上不会），给 0
+
+            case BOMB:
+                // 炸弹：四张一样的牌，随便拿一个
+                return rankCounts.entrySet().stream()
+                        .filter(entry -> entry.getValue() == 4)//只要“出现 4 次”的条目
+                        .map(Map.Entry::getKey)//取出点数
+                        .findFirst()//拿第一条
+                        .orElse(0);
+
+            default:
+                return 0;
+        }
     }
 
 }

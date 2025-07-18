@@ -11,6 +11,8 @@ import org.example.common.model.GameMessage;
 import javax.swing.*;
 import java.awt.*;
 
+import static org.example.client.util.MusicManager.playButtonSound;
+
 public class LoginPanel extends BackgroundPanel{
     private final GameClientFrame parent;
     private JPasswordField passwordField = new JPasswordField(15);
@@ -147,19 +149,26 @@ public class LoginPanel extends BackgroundPanel{
 
         //按钮监听
         backBtn.addActionListener(e -> {
+            playButtonSound();
             UIManager.getInstance().showPage(PageConstants.WELCOME);
+
            // parent.showPage(PageConstants.WELCOME);
         });
         // 跳转注册页面
         goRegisterBtn.addActionListener(e -> {
+            playButtonSound();
             parent.showPage(PageConstants.REGISTER);
+
         });
         // 跳转修改密码页面
         goReviseBtn.addActionListener(e -> {
+            playButtonSound();
             parent.showPage(PageConstants.CHANGE_PASSWORD);
+
         });
 
         loginBtn.addActionListener(e -> {
+            playButtonSound();
             String username = usernameField.getText().trim();
             String password = new String(passwordField.getPassword()).trim();
 

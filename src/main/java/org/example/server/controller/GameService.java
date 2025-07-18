@@ -5,9 +5,13 @@ import org.example.server.dao.UserDAO;
 import org.example.server.dao.UserDAOImpl;
 import org.example.server.model.PanelMessage;
 import org.example.common.model.User;
+import org.example.server.model.Player;
+import org.example.server.model.Room;
 import org.example.util.VerificationCodeCache;
 
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class GameService {
@@ -17,7 +21,7 @@ public class GameService {
     public PanelMessage login(String username, String password) {
         PanelMessage msg = new PanelMessage();
         User user = userDAO.getUserByUsername(username);
-        System.out.println("gameservice中login获得的user数据：" + user.toString());
+       // System.out.println("gameservice中login获得的user数据：" + user.toString());
         if (user == null) {
             msg.setStatus("FAIL");
             msg.setMessage("用户不存在");
@@ -88,9 +92,11 @@ public class GameService {
         if (username == null || username.isEmpty()) {
             msg.setStatus("FAIL");
         }
+            //数据库更新在线状态
         userDAO.updateOnlineStatus(username, false);
         msg.setStatus("SUCCESS");
         msg.setMessage("用户" + username + "已退出");
+
 
         return msg;
     }
@@ -122,7 +128,7 @@ public class GameService {
     public PanelMessage resetPassword(String username, String newPassword, String code){
         PanelMessage msg = new PanelMessage();
 
-        if(!userDAO.userIdExists(username)){
+        if(!userDAO.usernameExists(username)){
             msg.setStatus("FAIL");
             msg.setMessage("用户名不存在！");
             return msg;
@@ -211,5 +217,42 @@ public class GameService {
             }
 
             return msg;
+    }
+
+    public void updateResult(String username, int moneyChange, boolean isWin) {
+        userDAO.updateMoneyAndStats(username, moneyChange, isWin);
+    }
+    //更新数据
+    public void updateAfterGame(String winner, Room room) {
+        List<Player> players = room.getPlayers();
+        List<String> playersName = room.getPlayerNames();
+        String landLord = room.getLandlordName();
+        Map<String, String> roles = room.getPlayerRoles(); // 玩家名 -> 角色名
+
+        for (String player : playersName) {
+            boolean isWinner = player.equals(winner);
+            boolean isLandlord = player.equals(landLord);
+            String role = roles.getOrDefault(player, ""); // 比如 "w"、"amiya" 等
+
+            int moneyChange;
+            if (isWinner) {
+                moneyChange = isLandlord ? 1000 : 500;
+                if ("w".equals(role)) {
+                    moneyChange *= 2;
+                }
+                userDAO.updateMoneyAndWins(player, moneyChange, 1);
+            } else {
+                moneyChange = isLandlord ? -1000 : -500;
+                userDAO.updateMoneyAndWins(player, moneyChange, 0);
+            }
+        }
+    }
+
+    public List<User> getTopUsersByCoin(int limit) {
+        return userDAO.getUsersOrderByCoin(limit);
+    }
+
+    public List<User> getTopUsersByWinCount(int limit) {
+        return userDAO.getUsersOrderByWinCount(limit);
     }
 }

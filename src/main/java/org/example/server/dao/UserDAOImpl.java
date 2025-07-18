@@ -5,11 +5,13 @@ import org.example.util.DBUtil;
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class UserDAOImpl implements UserDAO{
     //是否能通过id找到用户
     public boolean userIdExists(String userId){
-        String sql = "SELECT 1 FROM users WHERE userId = ?";
+        String sql = "SELECT 1 FROM users WHERE user_id = ?";
         try(Connection con = DBUtil.getConnection()){
             PreparedStatement ps = con.prepareStatement(sql);
             ps.setString(1, userId);
@@ -135,9 +137,9 @@ public class UserDAOImpl implements UserDAO{
         u.setAmiya(rs.getBoolean("amiya"));
         u.setW(rs.getBoolean("w"));
 
-        Timestamp ts = rs.getTimestamp("create_time");
-        LocalDateTime createTime = ts.toLocalDateTime();
-        u.setCreateTime(createTime);
+//        Timestamp ts = rs.getTimestamp("create_time");
+//        LocalDateTime createTime = ts.toLocalDateTime();
+//        u.setCreateTime(createTime);
 
         return u;
     }
@@ -206,4 +208,76 @@ public class UserDAOImpl implements UserDAO{
             stmt.executeUpdate();
         }
     }
+
+    public void updateMoneyAndStats(String username, int moneyChange, boolean isWin) {
+        String sql = "UPDATE users SET money = money + ?, win_count = win_count + ? WHERE username = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, moneyChange);
+            stmt.setInt(2, isWin ? 1 : 0);
+            stmt.setString(3, username);
+            stmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void updateMoneyAndWins(String username, int deltaMoney, int winIncrement) {
+        String sql = "UPDATE users SET money = money + ?, win_count = win_count + ? WHERE username = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, deltaMoney);
+            ps.setInt(2, winIncrement);
+            ps.setString(3, username);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public List<User> getUsersOrderByCoin(int limit){
+        List<User> list = new ArrayList<>();
+        String sql = "SELECT username, email, money, win_count FROM users ORDER BY money DESC LIMIT ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, limit);
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                User user = new User();
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setMoney(rs.getInt("money"));
+                user.setWinCount(rs.getInt("win_count"));
+                list.add(user);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<User> getUsersOrderByWinCount(int limit){
+        List<User> list = new ArrayList<>();
+        String sql = "SELECT username, email, money, win_count FROM users ORDER BY win_count DESC LIMIT ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, limit);
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                User user = new User();
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setMoney(rs.getInt("money"));
+                user.setWinCount(rs.getInt("win_count"));
+                list.add(user);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
 }
+

@@ -14,6 +14,8 @@ import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.example.client.util.MusicManager.playWelcomeSound;
+
 public class GameClientFrame extends JFrame {
     private static GameClientFrame instance = null; //单例引用
     private CardLayout cardLayout = null;
@@ -78,6 +80,7 @@ public class GameClientFrame extends JFrame {
         registerBtn.addActionListener(e -> showPage(PageConstants.REGISTER));
         panel.add(registerBtn);
 
+        playWelcomeSound();
         return panel;
     }
 

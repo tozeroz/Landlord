@@ -24,6 +24,7 @@ public class Room {
     private List<PokerCard> lastPlayedCards; // 上一次出的牌
     private CardType lastCardType;// 上一次出的牌型
     private String lastPlayer;  // 上一次出牌玩家
+    private int passCount = 0; // 记录连续PASS的次数
 
     public Room(String roomId, String hostUsername) {
         this.roomId = roomId;
@@ -97,6 +98,9 @@ public class Room {
     public void setLandlord(String username) {
         this.landlordName = username;
     }
+    public String getLandlordName() {
+        return landlordName;
+    }
 
     public List<PokerCard> getBottomCards() {
         return bottomCards;
@@ -111,6 +115,14 @@ public class Room {
     public List<PokerCard> getPlayerCards(String username) {
         return playerCardMap.get(username);
     }
+
+    public void playCards(String username, List<PokerCard> playedCards) {
+        List<PokerCard> hand = getPlayerCards(username);
+        if (hand != null) {
+            hand.removeAll(playedCards);
+        }
+    }
+
 
     // 获取所有手牌映射
     public Map<String, List<PokerCard>> getAllPlayerCards() {
@@ -168,5 +180,35 @@ public class Room {
         return players.stream()
                 .map(Player::getUsername)
                 .collect(Collectors.toList());
+    }
+
+    public void incrementPassCount() {
+        passCount++;
+    }
+
+    public void resetPassCount() {
+        passCount = 0;
+    }
+
+    public int getPassCount() {
+        return passCount;
+    }
+
+    // 检查是否需要开始新回合
+    public boolean shouldStartNewRound() {
+        return passCount >= 2;
+    }
+
+    //  按原顺序拿到所有玩家名字
+    public List<String> getPlayerNames() {
+        return players.stream()
+                .map(Player::getUsername)
+                .collect(Collectors.toList());
+    }
+
+    // 2拿到 “玩家名 -> 角色” 的映射
+    public Map<String, String> getPlayerRoles() {
+        return players.stream()
+                .collect(Collectors.toMap(Player::getUsername, Player::getRole));
     }
 }

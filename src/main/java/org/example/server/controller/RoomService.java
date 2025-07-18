@@ -177,34 +177,5 @@ public class RoomService {
         int nextIndex = (index + 1) % players.size();
         return players.get(nextIndex);
     }
-//    public void playCards(String roomId, String username, PokerCard card){
-//        Room room = rooms.get(roomId);
-//        if (room == null) return;
-//
-//        Player currentPlayer = room.getPlayer(username);
-//        if (!room.isCurrentPlayer(currentPlayer)) {
-//            // 非轮到你出牌
-//            sender(currentPlayer, "还没轮到你出牌！");
-//            return;
-//        }
-//
-//        if (!CardTypeEvaluator.isValidPlay(cards, room.getLastPlay())) {
-//            NotificationService.notify(currentPlayer, "出牌不合法！");
-//            return;
-//        }
-//
-//        currentPlayer.removeCards(cards);
-//        room.setLastPlay(cards);
-//        room.nextTurn(); // 轮到下一家
-//
-//        // 构造广播消息
-//        GameMessage msg = new GameMessage();
-//        msg.setType(MessageType.BROADCAST_PLAY);
-//        msg.getData().put(KeyType.USER_ID, userId);
-//        msg.getData().put(KeyType.CARD_LIST, cards);
-//        msg.getData().put(KeyType.NEXT_PLAYER_ID, room.getCurrentPlayer().getUserId());
-//
-//        // 广播给所有玩家
-//        room.broadcast(msg);
-//    }
+
 }

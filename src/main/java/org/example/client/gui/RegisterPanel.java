@@ -8,6 +8,8 @@ import org.example.common.constant.PageConstants;
 import javax.swing.*;
 import java.awt.*;
 
+import static org.example.client.util.MusicManager.playButtonSound;
+
 public class RegisterPanel extends BackgroundPanel{
     private final GameClientFrame parent;
     private JTextField usernameField = new JTextField(15);
@@ -175,13 +177,16 @@ public class RegisterPanel extends BackgroundPanel{
         formPanel.add(goRegisterBtn, gbc);
 
         backBtn.addActionListener(e ->{
+            playButtonSound();
             parent.showPage(PageConstants.WELCOME);
         });
         goRegisterBtn.addActionListener( e->{
+            playButtonSound();
             parent.showPage(PageConstants.LOGIN);
         });
 
         registerBtn.addActionListener(e ->{
+            playButtonSound();
             String username = usernameField.getText().trim();
             String password = new String(passwordField.getPassword()).trim();
             String email = emailField.getText().trim();
